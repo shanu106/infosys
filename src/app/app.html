@@ -56,6 +56,13 @@
           <span class="priority-badge" [class]="'priority-' + task.priority">{{task.priority}}</span>
         </div>
         <p>{{task.description}}</p>
+        <div class="task-datetime" *ngIf="task.dueDate || task.dueTime">
+          <div class="datetime-left">
+            <small *ngIf="task.dueDate">📅 {{task.dueDate}}</small>
+            <small *ngIf="task.dueTime">🕐 {{task.dueTime}}</small>
+          </div>
+          <small class="datetime-right" *ngIf="task.dueDate">{{getDaysAgo(task)}}</small>
+        </div>
         <div class="task-actions">
           <button (click)="moveToInProgress(task)" class="move-btn" title="Move to In Progress">→</button>
           <button (click)="editTask(task)">Edit</button>
@@ -85,6 +92,13 @@
           <span class="priority-badge" [class]="'priority-' + task.priority">{{task.priority}}</span>
         </div>
         <p>{{task.description}}</p>
+        <div class="task-datetime" *ngIf="task.dueDate || task.dueTime">
+          <div class="datetime-left">
+            <small *ngIf="task.dueDate">📅 {{task.dueDate}}</small>
+            <small *ngIf="task.dueTime">🕐 {{task.dueTime}}</small>
+          </div>
+          <small class="datetime-right" *ngIf="task.dueDate">{{getDaysAgo(task)}}</small>
+        </div>
         <div class="task-actions">
           <button (click)="moveToTodo(task)" class="move-btn" title="Move to Todo">←</button>
           <button (click)="moveToDone(task)" class="move-btn" title="Move to Done">→</button>
@@ -115,6 +129,13 @@
           <span class="priority-badge" [class]="'priority-' + task.priority">{{task.priority}}</span>
         </div>
         <p>{{task.description}}</p>
+        <div class="task-datetime" *ngIf="task.dueDate || task.dueTime">
+          <div class="datetime-left">
+            <small *ngIf="task.dueDate">📅 {{task.dueDate}}</small>
+            <small *ngIf="task.dueTime">🕐 {{task.dueTime}}</small>
+          </div>
+          <small class="datetime-right" *ngIf="task.dueDate">{{getDaysAgo(task)}}</small>
+        </div>
         <div class="task-actions">
           <button (click)="moveToInProgress(task)" class="move-btn" title="Move to In Progress">←</button>
           <button (click)="editTask(task)">Edit</button>
@@ -152,6 +173,17 @@
 
     <input [(ngModel)]="taskForm.title" placeholder="Title" />
     <textarea [(ngModel)]="taskForm.description" placeholder="Description"></textarea>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="dueDate">Due Date:</label>
+        <input id="dueDate" type="date" [(ngModel)]="taskForm.dueDate" />
+      </div>
+      <div class="form-group">
+        <label for="dueTime">Due Time:</label>
+        <input id="dueTime" type="time" [(ngModel)]="taskForm.dueTime" />
+      </div>
+    </div>
 
     <select [(ngModel)]="taskForm.status">
       <option value="todo">To Do</option>

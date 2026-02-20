@@ -9,6 +9,8 @@ export interface Task {
   description: string;
   status: 'todo' | 'inprogress' | 'done';
   priority: 'low' | 'medium' | 'high';
+  dueDate?: string;
+  dueTime?: string;
 }
 
 @Component({
@@ -36,7 +38,9 @@ export class AppComponent implements OnInit {
     title: '',
     description: '',
     status: 'todo',
-    priority: 'medium'
+    priority: 'medium',
+    dueDate: '',
+    dueTime: ''
   };
 
   constructor(private cdr: ChangeDetectorRef, private renderer: Renderer2) {}
@@ -57,9 +61,67 @@ export class AppComponent implements OnInit {
 
   updateFilteredTasks() {
     const filtered = this.allTasks.filter(task => this.taskMatchesSearch(task));
-    this.todoTasks = filtered.filter(t => t.status === 'todo');
-    this.inprogressTasks = filtered.filter(t => t.status === 'inprogress');
-    this.doneTasks = filtered.filter(t => t.status === 'done');
+    this.todoTasks = this.sortTasks(filtered.filter(t => t.status === 'todo'));
+    this.inprogressTasks = this.sortTasks(filtered.filter(t => t.status === 'inprogress'));
+    this.doneTasks = this.sortTasks(filtered.filter(t => t.status === 'done'));
+  }
+
+  sortTasks(tasks: Task[]): Task[] {
+    return tasks.sort((a, b) => {
+      // First, sort by due date and time (earlier dates first - TOP PRIORITY)
+      const aDateTime = this.getDateTime(a);
+      const bDateTime = this.getDateTime(b);
+      
+      if (aDateTime !== null && bDateTime !== null) {
+        const comparison = aDateTime.getTime() - bDateTime.getTime();
+        if (comparison !== 0) {
+          return comparison;
+        }
+      } else if (aDateTime !== null) {
+        return -1; // Task with date/time comes first
+      } else if (bDateTime !== null) {
+        return 1; // Task without date/time comes after
+      }
+      
+      // If same date/time, sort by priority (high > medium > low)
+      const priorityOrder = { high: 0, medium: 1, low: 2 };
+      return priorityOrder[a.priority] - priorityOrder[b.priority];
+    });
+  }
+
+  getDateTime(task: Task): Date | null {
+    if (task.dueDate && task.dueTime) {
+      const dateTimeString = `${task.dueDate}T${task.dueTime}`;
+      const date = new Date(dateTimeString);
+      return isNaN(date.getTime()) ? null : date;
+    }
+    return null;
+  }
+
+  getDaysAgo(task: Task): string {
+    if (!task.dueDate) return '';
+    
+    const dueDate = new Date(task.dueDate);
+    const today = new Date();
+    
+    // Reset time for fair date comparison
+    dueDate.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
+    
+    const diffTime = dueDate.getTime() - today.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) {
+      return 'Today';
+    } else if (diffDays === 1) {
+      return 'Tomorrow';
+    } else if (diffDays === -1) {
+      return 'Yesterday';
+    } else if (diffDays > 0) {
+      return `in ${diffDays} days`;
+    } else {
+      return `${Math.abs(diffDays)} days ago`;
+    }
   }
 
   filterTasks() {
@@ -133,6 +195,9 @@ export class AppComponent implements OnInit {
         this.allTasks[taskIndex] = { ...droppedTask };
       }
     }
+    
+    // Re-sort tasks after any drop event
+    this.updateFilteredTasks();
   }
 
   toggleTheme() {

@@ -628,6 +628,40 @@
   font-size: 0.875rem;
   color: #6b7280;
   line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+.task-datetime {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 8px 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.datetime-left {
+  display: flex;
+  gap: 12px;
+}
+
+.datetime-left small,
+.datetime-right {
+  font-size: 0.75rem;
+  color: #8b5cf6;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.datetime-right {
+  margin-left: auto;
+  background: rgba(139, 92, 246, 0.1);
+  padding: 2px 8px;
+  border-radius: 12px;
 }
 
 /* CDK Drag Drop Styles */
@@ -771,6 +805,40 @@
   font-size: 16px;
   transition: all 0.3s ease;
   outline: none;
+  box-sizing: border-box;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1e1b4b;
+  margin-bottom: 6px;
+}
+
+.form-group input {
+  padding: 10px 12px;
+  border: 2px solid rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  outline: none;
+  margin-bottom: 0;
+}
+
+.form-group input:focus {
+  border-color: #9333ea;
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.1);
 }
 
 .modal-content input:focus,
@@ -1060,6 +1128,34 @@ html.dark-theme .modal-content select {
 html.dark-theme .modal-content input::placeholder,
 html.dark-theme .modal-content textarea::placeholder {
   color: #888;
+}
+
+html.dark-theme .form-group label {
+  color: #e0e0e0;
+}
+
+html.dark-theme .form-group input {
+  background: #3a3a3a;
+  color: #e0e0e0;
+  border-color: rgba(147, 51, 234, 0.2);
+}
+
+html.dark-theme .form-group input:focus {
+  border-color: #9333ea;
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.2);
+}
+
+html.dark-theme .task-datetime {
+  border-color: rgba(147, 51, 234, 0.2);
+}
+
+html.dark-theme .task-datetime small,
+html.dark-theme .datetime-right {
+  color: #a78bfa;
+}
+
+html.dark-theme .datetime-right {
+  background: rgba(167, 139, 250, 0.1);
 }
 
 html.dark-theme .modal-content button:last-of-type {
