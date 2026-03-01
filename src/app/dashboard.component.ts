@@ -1,0 +1,742 @@
+import { Component, OnInit, ChangeDetectorRef, Renderer2, ViewEncapsulation } from '@angular/core';
+import { trigger, state, style, animate, transition } from '@angular/animations';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { DragDropModule, CdkDragDrop, transferArrayItem, moveItemInArray } from '@angular/cdk/drag-drop';
+import { Router } from '@angular/router';
+import { ToastComponent } from './toast.component';
+import { ToastService } from './toast.service';
+import { ConfirmationPopupComponent } from './confirmation-popup.component';
+import { ConfirmationService } from './confirmation.service';
+import { AuthPopupComponent } from './auth-popup.component';
+import { AuthService, User } from './auth.service';
+
+export interface Task {
+  id: number;
+  title: string;
+  description: string;
+  columnId: string;
+  priority: 'low' | 'medium' | 'high';
+  dueDate?: string;
+  dueTime?: string;
+}
+
+export interface Column {
+  id: string;
+  title: string;
+  tasks: Task[];
+}
+
+@Component({
+  selector: 'app-dashboard',
+  standalone: true,
+  imports: [FormsModule, CommonModule, DragDropModule, ToastComponent, ConfirmationPopupComponent, AuthPopupComponent],
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.css'],
+  encapsulation: ViewEncapsulation.None,
+  animations: [
+    trigger('splashAnimation', [
+      state('enter', style({
+        opacity: 1,
+        transform: 'translateY(0)'
+      })),
+      state('exit', style({
+        opacity: 0,
+        transform: 'translateY(-100%)'
+      })),
+      transition(':enter', [
+        style({ opacity: 1, transform: 'translateY(0)' }),
+        animate('2000ms 800ms ease-in-out', style({ opacity: 0, transform: 'translateY(-100%)' }))
+      ])
+    ])
+  ]
+})
+export class DashboardComponent implements OnInit {
+  columns: Column[] = [];
+  allTasks: Task[] = [];
+
+  searchText: string = '';
+  currentView: string = 'laptop';
+  isDarkTheme: boolean = false;
+
+  // Welcome splash screen
+  showWelcomeSplash: boolean = true;
+
+  // Authentication
+  currentUser: User | null = null;
+  isGuestMode: boolean = false;
+  showAuthPopup = false;
+  showProfileMenu = false;
+
+  showTaskModal = false;
+  isEditMode = false;
+
+  taskForm: Task = {
+    id: 0,
+    title: '',
+    description: '',
+    columnId: '',
+    priority: 'medium',
+    dueDate: '',
+    dueTime: ''
+  };
+
+  // Add column modal
+  showColumnModal = false;
+  newColumnName: string = '';
+
+  // Scroll behavior properties
+  isScrolling = false;
+  scrollStartX = 0;
+  scrollStartScrollLeft = 0;
+
+  // Auto-scroll during drag properties
+  isDraggingTask = false;
+  autoScrollInterval: any = null;
+  scrollContainer: HTMLElement | null = null;
+
+  constructor(
+    private cdr: ChangeDetectorRef,
+    private renderer: Renderer2,
+    private toastService: ToastService,
+    private confirmationService: ConfirmationService,
+    private authService: AuthService,
+    private router: Router
+  ) {}
+
+  ngOnInit() {
+    // Hide splash screen when animation completes (800ms delay + 2000ms animation = 2800ms)
+    setTimeout(() => {
+      this.showWelcomeSplash = false;
+      this.cdr.detectChanges();
+    }, 2800);
+
+    // Load saved theme preference
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+      this.renderer.addClass(document.documentElement, 'dark-theme');
+      this.isDarkTheme = true;
+    } else {
+      this.isDarkTheme = false;
+    }
+
+    // Check guest mode
+    this.isGuestMode = localStorage.getItem('guestMode') === 'true';
+
+    // Subscribe to current user from auth service
+    this.authService.currentUser$.subscribe(user => {
+      this.currentUser = user;
+      this.showProfileMenu = false; // Close menu when user changes
+      // When user logs in or logs out, reload tasks for that user
+      this.loadColumnsAndTasks();
+      this.cdr.detectChanges();
+    });
+
+    // Load columns and tasks from localStorage
+    this.loadColumnsAndTasks();
+
+    // Add click outside listener to close profile menu
+    document.addEventListener('click', (event) => this.handleClickOutside(event));
+  }
+
+  /**
+   * Handle clicks outside profile menu to close it
+   */
+  private handleClickOutside(event: MouseEvent) {
+    const profileContainer = document.querySelector('.profile-picture-container');
+    const target = event.target as HTMLElement;
+    
+    if (profileContainer && !profileContainer.contains(target)) {
+      this.showProfileMenu = false;
+    }
+  }
+
+  /**
+   * Load columns and tasks from localStorage
+   * Initialize with default columns if none exist
+   * Tasks are stored per logged-in user
+   */
+  loadColumnsAndTasks() {
+    // Use user-specific storage key if logged in
+    const userKey = this.currentUser ? `kanban_columns_${this.currentUser.email}` : 'kanban_columns';
+    const tasksKey = this.currentUser ? `kanban_tasks_${this.currentUser.email}` : 'kanban_tasks';
+    
+    const savedColumns = localStorage.getItem(userKey);
+    const savedTasks = localStorage.getItem(tasksKey);
+
+    if (savedColumns) {
+      this.columns = JSON.parse(savedColumns);
+      this.allTasks = savedTasks ? JSON.parse(savedTasks) : [];
+      // Sync tasks array with column tasks
+      this.syncTasksWithColumns();
+    } else {
+      // Initialize with default columns
+      this.columns = [
+        { id: 'todo', title: 'To Do', tasks: [] },
+        { id: 'inprogress', title: 'In Progress', tasks: [] },
+        { id: 'done', title: 'Done', tasks: [] }
+      ];
+      this.allTasks = [];
+      this.saveColumnsAndTasks();
+    }
+  }
+
+  /**
+   * Sync allTasks array with tasks in columns
+   */
+  syncTasksWithColumns() {
+    this.columns.forEach(column => {
+      column.tasks = this.allTasks.filter(task => task.columnId === column.id);
+    });
+  }
+
+  /**
+   * Save columns and tasks to localStorage
+   * Saves user-specific data if user is logged in
+   */
+  saveColumnsAndTasks() {
+    // Use user-specific storage key if logged in
+    const userKey = this.currentUser ? `kanban_columns_${this.currentUser.email}` : 'kanban_columns';
+    const tasksKey = this.currentUser ? `kanban_tasks_${this.currentUser.email}` : 'kanban_tasks';
+    
+    localStorage.setItem(userKey, JSON.stringify(this.columns));
+    localStorage.setItem(tasksKey, JSON.stringify(this.allTasks));
+  }
+
+  /**
+   * Add a new column
+   */
+  openAddColumnModal() {
+    this.showColumnModal = true;
+    this.newColumnName = '';
+  }
+
+  closeColumnModal() {
+    this.showColumnModal = false;
+    this.newColumnName = '';
+  }
+
+  addColumn() {
+    if (this.newColumnName.trim()) {
+      const newColumn: Column = {
+        id: Date.now().toString(),
+        title: this.newColumnName.trim(),
+        tasks: []
+      };
+      this.columns.push(newColumn);
+      this.saveColumnsAndTasks();
+      this.toastService.success(`Column "${newColumn.title}" added successfully!`);
+      this.closeColumnModal();
+    } else {
+      this.toastService.error('Please enter a column name');
+    }
+  }
+
+  /**
+   * Delete a column (only if it has no tasks)
+   */
+  deleteColumn(columnId: string) {
+    const column = this.columns.find(c => c.id === columnId);
+    
+    if (column && column.tasks.length > 0) {
+      this.toastService.error(
+        `Cannot delete "${column.title}" - it still contains ${column.tasks.length} task(s).`
+      );
+      return;
+    }
+
+    // Show confirmation popup
+    this.confirmationService.show(
+      `Are you sure you want to delete the column "${column?.title}"?`,
+      () => {
+        // Confirmed - delete the column
+        const index = this.columns.findIndex(c => c.id === columnId);
+        if (index !== -1) {
+          this.columns.splice(index, 1);
+          this.saveColumnsAndTasks();
+        }
+      },
+      () => {
+        // Cancelled - do nothing
+      },
+      'Delete Column',
+      'Delete',
+      'Cancel'
+    );
+  }
+
+  /**
+   * Get drop list IDs for all columns (for drag-drop connection)
+   */
+  getDropListIds(): string[] {
+    return this.columns.map(col => col.id);
+  }
+
+  /**
+   * Sort tasks by due date/time and priority
+   */
+  sortTasks(tasks: Task[]): Task[] {
+    return tasks.sort((a, b) => {
+      const aDateTime = this.getDateTime(a);
+      const bDateTime = this.getDateTime(b);
+      
+      if (aDateTime !== null && bDateTime !== null) {
+        const comparison = aDateTime.getTime() - bDateTime.getTime();
+        if (comparison !== 0) {
+          return comparison;
+        }
+      } else if (aDateTime !== null) {
+        return -1;
+      } else if (bDateTime !== null) {
+        return 1;
+      }
+      
+      const priorityOrder = { high: 0, medium: 1, low: 2 };
+      return priorityOrder[a.priority] - priorityOrder[b.priority];
+    });
+  }
+
+  getDateTime(task: Task): Date | null {
+    if (task.dueDate && task.dueTime) {
+      const dateTimeString = `${task.dueDate}T${task.dueTime}`;
+      const date = new Date(dateTimeString);
+      return isNaN(date.getTime()) ? null : date;
+    }
+    return null;
+  }
+
+  getDaysAgo(task: Task): string {
+    if (!task.dueDate) return '';
+    
+    const dueDate = new Date(task.dueDate);
+    const today = new Date();
+    
+    dueDate.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
+    
+    const diffTime = dueDate.getTime() - today.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) {
+      return 'Today';
+    } else if (diffDays === 1) {
+      return 'Tomorrow';
+    } else if (diffDays === -1) {
+      return 'Yesterday';
+    } else if (diffDays > 0) {
+      return `in ${diffDays} days`;
+    } else {
+      return `${Math.abs(diffDays)} days ago`;
+    }
+  }
+
+  /**
+   * Filter tasks in columns based on search text
+   */
+  filterTasks() {
+    this.columns.forEach(column => {
+      column.tasks = this.sortTasks(
+        this.allTasks.filter(
+          task => task.columnId === column.id && this.taskMatchesSearch(task)
+        )
+      );
+    });
+  }
+
+  taskMatchesSearch(task: Task): boolean {
+    if (!this.searchText) return true;
+    const text = this.searchText.toLowerCase();
+    return task.title.toLowerCase().includes(text) || task.description.toLowerCase().includes(text);
+  }
+
+  /**
+   * Open task modal for adding a new task
+   * For new tasks, default to the first column
+   */
+  openAddTaskModal(columnId?: string) {
+    this.isEditMode = false;
+    const defaultColumn = columnId || this.columns[0]?.id || 'todo';
+    this.taskForm = {
+      id: 0,
+      title: '',
+      description: '',
+      columnId: defaultColumn,
+      priority: 'medium',
+      dueDate: '',
+      dueTime: ''
+    };
+    this.showTaskModal = true;
+  }
+
+  /**
+   * Edit an existing task
+   */
+  editTask(task: Task) {
+    this.isEditMode = true;
+    this.taskForm = { ...task };
+    this.showTaskModal = true;
+  }
+
+  /**
+   * Save a task (create or update)
+   */
+  saveTask() {
+    if (!this.taskForm.columnId) {
+      this.toastService.error('Please select a column');
+      return;
+    }
+
+    if (this.isEditMode) {
+      const index = this.allTasks.findIndex(t => t.id === this.taskForm.id);
+      if (index !== -1) {
+        this.allTasks[index] = { ...this.taskForm };
+      }
+    } else {
+      this.taskForm.id = Date.now();
+      this.allTasks.push({ ...this.taskForm });
+      // Show success toast - auto-dismiss in 3 seconds
+      this.toastService.showToast('Task Added Successfully', 'success', 3000);
+    }
+
+    this.saveColumnsAndTasks();
+    this.filterTasks();
+    this.closeModal();
+  }
+
+  closeModal() {
+    this.showTaskModal = false;
+  }
+
+  /**
+   * Handle drag and drop between columns
+   */
+  onDrop(event: CdkDragDrop<Task[]>) {
+    this.stopAutoScroll();
+
+    if (event.previousContainer === event.container) {
+      moveItemInArray(
+        event.container.data,
+        event.previousIndex,
+        event.currentIndex
+      );
+    } else {
+      const droppedTask = event.previousContainer.data[event.previousIndex];
+
+      transferArrayItem(
+        event.previousContainer.data,
+        event.container.data,
+        event.previousIndex,
+        event.currentIndex
+      );
+
+      // Update the task's columnId based on the target container
+      droppedTask.columnId = event.container.id;
+
+      // Update in allTasks array
+      const taskIndex = this.allTasks.findIndex(t => t.id === droppedTask.id);
+      if (taskIndex !== -1) {
+        this.allTasks[taskIndex] = { ...droppedTask };
+      }
+    }
+
+    // Re-sort and save
+    this.columns.forEach(column => {
+      column.tasks = this.sortTasks(column.tasks);
+    });
+    this.saveColumnsAndTasks();
+  }
+
+  /**
+   * Start auto-scroll when dragging tasks
+   */
+  onDragStart() {
+    this.isDraggingTask = true;
+    this.scrollContainer = document.querySelector('.scroll-container') as HTMLElement;
+    this.startAutoScroll();
+  }
+
+  /**
+   * Stop auto-scroll when drag ends
+   */
+  onDragEnd() {
+    this.isDraggingTask = false;
+    this.stopAutoScroll();
+  }
+
+  /**
+   * Start auto-scroll to move columns
+   */
+  private startAutoScroll() {
+    this.stopAutoScroll();
+    
+    this.autoScrollInterval = setInterval(() => {
+      if (!this.isDraggingTask || !this.scrollContainer) {
+        this.stopAutoScroll();
+        return;
+      }
+
+      const draggedElement = document.querySelector('.cdk-drag-preview') as HTMLElement;
+      if (!draggedElement) return;
+
+      const scrollRect = this.scrollContainer.getBoundingClientRect();
+      const dragRect = draggedElement.getBoundingClientRect();
+      
+      const maxScrollSpeed = 350;
+      const edgeThreshold = 120;
+
+      // Scroll right when dragging near right edge
+      if (dragRect.right > scrollRect.right - edgeThreshold) {
+        const distance = dragRect.right - (scrollRect.right - edgeThreshold);
+        const speed = (distance / edgeThreshold) * maxScrollSpeed;
+        this.scrollContainer.scrollLeft += Math.max(2, speed);
+      }
+      // Scroll left when dragging near left edge
+      else if (dragRect.left < scrollRect.left + edgeThreshold) {
+        const distance = (scrollRect.left + edgeThreshold) - dragRect.left;
+        const speed = (distance / edgeThreshold) * maxScrollSpeed;
+        this.scrollContainer.scrollLeft -= Math.max(2, speed);
+      }
+    }, 20);
+  }
+
+  /**
+   * Stop auto-scroll
+   */
+  private stopAutoScroll() {
+    if (this.autoScrollInterval) {
+      clearInterval(this.autoScrollInterval);
+      this.autoScrollInterval = null;
+    }
+  }
+
+  /**
+   * Toggle dark theme
+   */
+  toggleTheme() {
+    this.isDarkTheme = !this.isDarkTheme;
+    
+    if (this.isDarkTheme) {
+      document.documentElement.classList.toggle('dark-theme', true);
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.toggle('dark-theme', false);
+      localStorage.setItem('theme', 'light');
+    }
+    
+    this.cdr.detectChanges();
+  }
+
+  /**
+   * Open authentication popup
+   */
+  openAuthPopup() {
+    this.showAuthPopup = true;
+  }
+
+  /**
+   * Close authentication popup
+   */
+  closeAuthPopup() {
+    this.showAuthPopup = false;
+  }
+
+  /**
+   * Logout the current user
+   */
+  logout() {
+    this.confirmationService.show(
+      'Are you sure you want to logout?',
+      () => {
+        // Confirmed - logout
+        this.authService.logout();
+        // Clear guest mode flag
+        localStorage.removeItem('guestMode');
+        // Clear search and reload
+        this.searchText = '';
+        this.currentUser = null;
+        this.isGuestMode = false;
+        this.toastService.success('Logged out successfully!');
+        this.router.navigate(['/login']);
+        this.cdr.detectChanges();
+      },
+      () => {
+        // Cancelled - do nothing
+      },
+      'Logout',
+      'Logout',
+      'Cancel'
+    );
+  }
+
+  /**
+   * Toggle profile dropdown menu
+   */
+  toggleProfileMenu() {
+    this.showProfileMenu = !this.showProfileMenu;
+  }
+
+  /**
+   * Close profile menu when clicking outside
+   */
+  closeProfileMenu() {
+    this.showProfileMenu = false;
+  }
+
+  /**
+   * Generate avatar initials from email
+   */
+  getAvatarInitials(email: string): string {
+    const parts = email.split('@')[0].split('.');
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return email.substring(0, 2).toUpperCase();
+  }
+
+  /**
+   * Generate consistent avatar color based on email
+   */
+  getAvatarColor(email: string): string {
+    const colors = [
+      '#7c3aed', // purple
+      '#8b5cf6', // purple-light
+      '#9333ea', // purple-dark
+      '#a855f7', // purple-lighter
+      '#c084fc', // purple-very-light
+      '#6d28d9', // purple-very-dark
+      '#5b21b6', // purple-darkest
+      '#d8b4fe'  // purple-pale
+    ];
+    
+    let hash = 0;
+    for (let i = 0; i < email.length; i++) {
+      hash = email.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    
+    const index = Math.abs(hash) % colors.length;
+    return colors[index];
+  }
+
+  /**
+   * Delete a task
+   */
+  deleteTask(task: Task) {
+    this.confirmationService.show(
+      `Are you sure you want to delete "${task.title}"?`,
+      () => {
+        // Confirmed - delete the task
+        const index = this.allTasks.findIndex(t => t.id === task.id);
+        if (index !== -1) {
+          this.allTasks.splice(index, 1);
+          this.saveColumnsAndTasks();
+          this.filterTasks();
+          // Show success toast - auto-dismiss in 3 seconds
+          this.toastService.showToast('Task Deleted Successfully', 'success', 3000);
+        }
+      },
+      () => {
+        // Cancelled - do nothing
+      },
+      'Delete Task',
+      'Delete',
+      'Cancel'
+    );
+  }
+
+  setView(view: string) {
+    this.currentView = view;
+  }
+
+  addTaskFromSearch() {
+    if (this.searchText.trim()) {
+      this.filterTasks();
+    }
+  }
+
+  /**
+   * Get task counts for each column
+   */
+  getColumnTaskCount(columnId: string): number {
+    return this.allTasks.filter(t => t.columnId === columnId).length;
+  }
+
+  getTotalCount(): number {
+    return this.allTasks.length;
+  }
+
+  /**
+   * Mouse drag scroll handlers
+   */
+  onMouseDown(event: MouseEvent) {
+    const scrollContainer = (event.target as HTMLElement).closest('.scroll-container') as HTMLElement;
+    if (!scrollContainer) return;
+
+    this.isScrolling = true;
+    this.scrollStartX = event.pageX || event.clientX;
+    this.scrollStartScrollLeft = scrollContainer.scrollLeft;
+
+    // Add smooth grab cursor
+    scrollContainer.style.cursor = 'grabbing';
+
+    // Prevent text selection during drag
+    document.body.style.userSelect = 'none';
+
+    // Add listeners for move and up events
+    const onMouseMove = (moveEvent: MouseEvent) => this.handleMouseMove(moveEvent, scrollContainer);
+    const onMouseUp = () => this.handleMouseUp(scrollContainer, onMouseMove, onMouseUp);
+
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp, { once: true });
+  }
+
+  private handleMouseMove(event: MouseEvent, scrollContainer: HTMLElement) {
+    if (!this.isScrolling) return;
+
+    event.preventDefault();
+    const x = event.pageX || event.clientX;
+    const walk = (x - this.scrollStartX) * 1.5; // Multiplier for scroll speed
+    scrollContainer.scrollLeft = this.scrollStartScrollLeft - walk;
+  }
+
+  private handleMouseUp(
+    scrollContainer: HTMLElement,
+    onMouseMove: (event: MouseEvent) => void,
+    onMouseUp: () => void
+  ) {
+    this.isScrolling = false;
+    scrollContainer.style.cursor = 'grab';
+    document.body.style.userSelect = 'auto';
+    
+    document.removeEventListener('mousemove', onMouseMove);
+    document.removeEventListener('mouseup', onMouseUp);
+  }
+
+  /**
+   * Touch swipe handlers for mobile
+   */
+  onTouchStart(event: TouchEvent) {
+    if (event.touches.length !== 1) return;
+
+    const scrollContainer = (event.target as HTMLElement).closest('.scroll-container') as HTMLElement;
+    if (!scrollContainer) return;
+
+    this.isScrolling = true;
+    this.scrollStartX = event.touches[0].pageX || event.touches[0].clientX;
+    this.scrollStartScrollLeft = scrollContainer.scrollLeft;
+  }
+
+  onTouchMove(event: TouchEvent) {
+    if (!this.isScrolling || event.touches.length !== 1) return;
+
+    const scrollContainer = (event.target as HTMLElement).closest('.scroll-container') as HTMLElement;
+    if (!scrollContainer) return;
+
+    const x = event.touches[0].pageX || event.touches[0].clientX;
+    const walk = (x - this.scrollStartX) * 1.5;
+    scrollContainer.scrollLeft = this.scrollStartScrollLeft - walk;
+  }
+
+  onTouchEnd() {
+    this.isScrolling = false;
+  }
+}

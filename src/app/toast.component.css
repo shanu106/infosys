@@ -1,0 +1,116 @@
+/* Toast Container */
+.toast-container {
+  position: fixed;
+  top: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 9999;
+  max-width: 90%;
+  width: auto;
+}
+
+/* Toast Message - Modern Pill Design */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 50px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+  white-space: nowrap;
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+  user-select: none;
+  cursor: default;
+}
+
+/* Success Toast - Green Pill */
+.toast.toast-success {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border: 1px solid rgba(16, 185, 129, 0.5);
+}
+
+/* Error Toast - Red Pill */
+.toast.toast-error {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+}
+
+/* Info Toast - Blue Pill */
+.toast.toast-info {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: white;
+  border: 1px solid rgba(59, 130, 246, 0.5);
+}
+
+/* Toast Icon */
+.toast-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  font-size: 1rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* Toast Message */
+.toast-message {
+  display: flex;
+  align-items: center;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  letter-spacing: 0.25px;
+}
+
+/* Dark Mode Support */
+:host-context(.dark-theme) .toast {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+}
+
+:host-context(.dark-theme) .toast.toast-success {
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+  border-color: rgba(5, 150, 105, 0.6);
+}
+
+:host-context(.dark-theme) .toast.toast-error {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  border-color: rgba(220, 38, 38, 0.6);
+}
+
+:host-context(.dark-theme) .toast.toast-info {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: rgba(37, 99, 235, 0.6);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .toast-container {
+    top: 90px;
+    width: calc(100% - 32px);
+    max-width: 400px;
+  }
+
+  .toast {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+    padding: 12px 20px;
+    font-size: 0.9rem;
+  }
+
+  .toast-message {
+    flex: 1;
+    text-align: center;
+  }
+}

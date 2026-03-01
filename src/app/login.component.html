@@ -1,0 +1,153 @@
+<div class="login-container">
+  <div class="login-wrapper">
+    <!-- Logo Section -->
+    <div class="logo-section">
+      <div class="logo-circle">TT</div>
+      <h1 class="app-title">Task-Track</h1>
+      <p class="app-subtitle">Agile Task Management Platform</p>
+    </div>
+
+    <!-- Login/Signup Form -->
+    <form (ngSubmit)="onSubmit($event)" class="login-form">
+      <h2 class="form-title">
+        {{ isSignUp ? 'Create Account' : 'Welcome Back' }}
+      </h2>
+      <p class="form-subtitle">
+        {{ isSignUp ? 'Sign up to get started' : 'Login to your account' }}
+      </p>
+
+      <!-- Email Field -->
+      <div class="form-group">
+        <label for="email" class="form-label">Email Address</label>
+        <input
+          id="email"
+          type="email"
+          class="form-input"
+          placeholder="you@example.com"
+          [(ngModel)]="email"
+          name="email"
+          [disabled]="isLoading"
+          autocomplete="email"
+          required
+        />
+      </div>
+
+      <!-- Password Field -->
+      <div class="form-group">
+        <label for="password" class="form-label">Password</label>
+        <div class="password-input-wrapper">
+          <input
+            id="password"
+            [type]="showPassword ? 'text' : 'password'"
+            class="form-input"
+            placeholder="Enter your password"
+            [(ngModel)]="password"
+            name="password"
+            [disabled]="isLoading"
+            autocomplete="current-password"
+            required
+          />
+          <button
+            type="button"
+            class="password-toggle"
+            (click)="togglePasswordVisibility()"
+            [disabled]="isLoading"
+            title="{{ showPassword ? 'Hide' : 'Show' }} password"
+          >
+            <svg
+              *ngIf="!showPassword"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M12 5C5.63636 5 1.72727 10 1 12C1.72727 14 5.63636 19 12 19C18.3636 19 22.2727 14 23 12C22.2727 10 18.3636 5 12 5ZM12 17C9.24 17 7 14.76 7 12C7 9.24 9.24 7 12 7C14.76 7 17 9.24 17 12C17 14.76 14.76 17 12 17ZM12 9C10.34 9 9 10.34 9 12C9 13.66 10.34 15 12 15C13.66 15 15 13.66 15 12C15 10.34 13.66 9 12 9Z"
+                fill="currentColor"
+              />
+            </svg>
+            <svg
+              *ngIf="showPassword"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M12 7C9.24 7 7 9.24 7 12C7 14.76 9.24 17 12 17C14.76 17 17 14.76 17 12C17 9.24 14.76 7 12 7ZM12 15C10.34 15 9 13.66 9 12C9 10.34 10.34 9 12 9C13.66 9 15 10.34 15 12C15 13.66 13.66 15 12 15ZM12 4C5.63636 4 1.72727 10 1 12C1.72727 14 5.63636 20 12 20C18.3636 20 22.2727 14 23 12C22.2727 10 18.3636 4 12 4ZM12 18C9.02182 18 6.29 16.33 5 13.58C5.985 15.12 8.02182 16.54 12 16.54C15.9782 16.54 18.015 15.12 19 13.58C17.71 16.33 14.9782 18 12 18Z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Login Button -->
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="isLoading"
+        [class.loading]="isLoading"
+      >
+        <span *ngIf="!isLoading">
+          {{ isSignUp ? 'Create Account' : 'Login' }}
+        </span>
+        <span *ngIf="isLoading" class="spinner"></span>
+      </button>
+
+      <!-- Toggle Mode Link -->
+      <div class="toggle-mode">
+        <p>
+          {{ isSignUp ? 'Already have an account?' : 'Don\'t have an account?' }}
+          <button
+            type="button"
+            class="toggle-link"
+            (click)="toggleMode()"
+            [disabled]="isLoading"
+          >
+            {{ isSignUp ? 'Login here' : 'Sign up here' }}
+          </button>
+        </p>
+      </div>
+    </form>
+
+    <!-- Divider -->
+    <div class="divider">
+      <span>Or</span>
+    </div>
+
+    <!-- Guest Mode Button -->
+    <button
+      type="button"
+      class="btn btn-outline"
+      (click)="continueAsGuest()"
+      [disabled]="isLoading"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M12 12C13.1 12 14 11.1 14 10C14 8.9 13.1 8 12 8C10.9 8 10 8.9 10 10C10 11.1 10.9 12 12 12ZM12 13C10.67 13 8 13.92 8 15.5V17H16V15.5C16 13.92 13.33 13 12 13Z"
+          fill="currentColor"
+        />
+      </svg>
+      Continue as Guest
+    </button>
+
+    <!-- Demo Credentials Info -->
+    <div class="demo-info">
+      <p class="demo-title">📝 Demo Credentials</p>
+      <p class="demo-text">
+        Email: <strong>demo@example.com</strong><br />
+        Password: <strong>password123</strong>
+      </p>
+      <p class="demo-hint">Or signup with any email to create a new account</p>
+    </div>
+  </div>
+</div>

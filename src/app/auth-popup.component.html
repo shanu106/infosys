@@ -1,0 +1,100 @@
+<!-- Auth Popup Modal -->
+<div class="auth-popup-overlay" (click)="closePopup()">
+  <div class="auth-popup-container" (click)="$event.stopPropagation()">
+    <!-- Close Button -->
+    <button class="close-btn" (click)="closePopup()" aria-label="Close">
+      ✕
+    </button>
+
+    <!-- Title -->
+    <h2 class="auth-title">
+      {{ isLoginMode ? 'Login' : 'Sign Up' }}
+    </h2>
+
+    <!-- Error Message -->
+    <div *ngIf="errorMessage" class="message error-message">
+      {{ errorMessage }}
+    </div>
+
+    <!-- Success Message -->
+    <div *ngIf="successMessage" class="message success-message">
+      {{ successMessage }}
+    </div>
+
+    <!-- Form -->
+    <form (submit)="handleSubmit($event)" class="auth-form">
+      <!-- Email Field -->
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          [(ngModel)]="email"
+          name="email"
+          placeholder="Enter your email"
+          [disabled]="isLoading || !!successMessage"
+          required
+        />
+      </div>
+
+      <!-- Password Field -->
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          [(ngModel)]="password"
+          name="password"
+          placeholder="Enter your password"
+          [disabled]="isLoading || !!successMessage"
+          required
+        />
+      </div>
+
+      <!-- Confirm Password Field (Signup Only) -->
+      <div class="form-group" *ngIf="!isLoginMode">
+        <label for="confirmPassword">Confirm Password</label>
+        <input
+          type="password"
+          id="confirmPassword"
+          [(ngModel)]="confirmPassword"
+          name="confirmPassword"
+          placeholder="Confirm your password"
+          [disabled]="isLoading || !!successMessage"
+          required
+        />
+      </div>
+
+      <!-- Submit Button -->
+      <button
+        type="submit"
+        class="submit-btn"
+        [disabled]="isLoading || !!successMessage"
+      >
+        {{ isLoading ? 'Processing...' : (isLoginMode ? 'Login' : 'Sign Up') }}
+      </button>
+    </form>
+
+    <!-- Toggle Mode Link -->
+    <div class="toggle-mode">
+      <p>
+        {{ isLoginMode ? "Don't have an account?" : 'Already have an account?' }}
+        <button
+          type="button"
+          class="toggle-btn"
+          (click)="toggleMode()"
+          [disabled]="isLoading || !!successMessage"
+        >
+          {{ isLoginMode ? 'Sign Up' : 'Login' }}
+        </button>
+      </p>
+    </div>
+
+    <!-- Demo Info -->
+    <div class="demo-info">
+      <p><strong>Demo Credentials:</strong></p>
+      <small>Email: demo@example.com</small><br />
+      <small>Password: 123456</small>
+    </div>
+  </div>
+</div>

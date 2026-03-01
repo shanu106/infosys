@@ -1,0 +1,17 @@
+<div *ngIf="dialog" class="confirmation-overlay">
+  <div class="confirmation-popup">
+    <div class="popup-header">
+      <h3 class="popup-title">{{ dialog.title }}</h3>
+      <button class="close-btn" (click)="onCancel()" aria-label="Close">✕</button>
+    </div>
+
+    <div class="popup-body">
+      <p class="popup-message">{{ dialog.message }}</p>
+    </div>
+
+    <div class="popup-actions">
+      <button class="btn btn-cancel" (click)="onCancel()">{{ dialog.cancelText }}</button>
+      <button class="btn btn-confirm" (click)="onConfirm()">{{ dialog.confirmText }}</button>
+    </div>
+  </div>
+</div>
