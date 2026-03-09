@@ -33,14 +33,14 @@ export class AuthApiService {
    * Login with email and password
    */
   login(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { email, password });
+    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { email, credential: btoa(password) });
   }
 
   /**
    * Signup with email and password
    */
   signup(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/signup`, { email, password });
+    return this.http.post<AuthResponse>(`${this.apiUrl}/signup`, { email, credential: btoa(password) });
   }
 
   /**

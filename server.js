@@ -21,7 +21,8 @@ let tasks = [];
 
 // Authentication Endpoints
 app.post('/api/auth/login', (req, res) => {
-  const { email, password } = req.body;
+  const { email, credential } = req.body;
+  const password = Buffer.from(credential || '', 'base64').toString('utf-8');
   console.log(`[LOGIN] Email: ${email}`);
 
   const user = users.find(u => u.email === email);
@@ -64,7 +65,8 @@ app.post('/api/auth/login', (req, res) => {
 });
 
 app.post('/api/auth/signup', (req, res) => {
-  const { email, password } = req.body;
+  const { email, credential } = req.body;
+  const password = Buffer.from(credential || '', 'base64').toString('utf-8');
   console.log(`[SIGNUP] Email: ${email}`);
 
   // Validate email format
