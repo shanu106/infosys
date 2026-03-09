@@ -1,5 +1,5 @@
 <div class="toast-container" role="status" aria-live="polite" aria-atomic="true">
-  <div *ngFor="let toast of toasts" 
+  <div *ngFor="let toast of toasts$ | async" 
        [@toastAnimation]
        [class]="'toast toast-' + toast.type"
        [attr.data-id]="toast.id">

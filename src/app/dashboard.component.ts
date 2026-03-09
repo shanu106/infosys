@@ -10,6 +10,8 @@ import { ConfirmationPopupComponent } from './confirmation-popup.component';
 import { ConfirmationService } from './confirmation.service';
 import { AuthPopupComponent } from './auth-popup.component';
 import { AuthService, User } from './auth.service';
+import { AuthApiService } from './auth-api.service';
+import { TaskService } from './task.service';
 
 export interface Task {
   id: number;
@@ -70,6 +72,7 @@ export class DashboardComponent implements OnInit {
 
   showTaskModal = false;
   isEditMode = false;
+  isSubmittingTask = false;
 
   taskForm: Task = {
     id: 0,
@@ -101,7 +104,9 @@ export class DashboardComponent implements OnInit {
     private toastService: ToastService,
     private confirmationService: ConfirmationService,
     private authService: AuthService,
-    private router: Router
+    private authApiService: AuthApiService,
+    private router: Router,
+    private taskService: TaskService
   ) {}
 
   ngOnInit() {
@@ -223,10 +228,29 @@ export class DashboardComponent implements OnInit {
         title: this.newColumnName.trim(),
         tasks: []
       };
-      this.columns.push(newColumn);
-      this.saveColumnsAndTasks();
-      this.toastService.success(`Column "${newColumn.title}" added successfully!`);
-      this.closeColumnModal();
+
+      // Call API to create column
+      this.taskService.createColumn({
+        id: newColumn.id,
+        title: newColumn.title
+      }).subscribe(
+        (response) => {
+          this.columns.push(newColumn);
+          this.saveColumnsAndTasks();
+          
+          // Show success toast with status code
+          this.toastService.showToast(
+            `${response.message} (Status: ${response.statusCode})`,
+            'success',
+            3000
+          );
+          this.closeColumnModal();
+        },
+        (error) => {
+          this.toastService.error('Failed to create column');
+          console.error('Column creation error:', error);
+        }
+      );
     } else {
       this.toastService.error('Please enter a column name');
     }
@@ -249,12 +273,27 @@ export class DashboardComponent implements OnInit {
     this.confirmationService.show(
       `Are you sure you want to delete the column "${column?.title}"?`,
       () => {
-        // Confirmed - delete the column
-        const index = this.columns.findIndex(c => c.id === columnId);
-        if (index !== -1) {
-          this.columns.splice(index, 1);
-          this.saveColumnsAndTasks();
-        }
+        // Confirmed - call API to delete the column
+        this.taskService.deleteColumn(columnId).subscribe(
+          (response) => {
+            const index = this.columns.findIndex(c => c.id === columnId);
+            if (index !== -1) {
+              this.columns.splice(index, 1);
+              this.saveColumnsAndTasks();
+            }
+            
+            // Show success toast with status code
+            this.toastService.showToast(
+              `${response.message} (Status: ${response.statusCode})`,
+              'success',
+              3000
+            );
+          },
+          (error) => {
+            this.toastService.error('Failed to delete column');
+            console.error('Column deletion error:', error);
+          }
+        );
       },
       () => {
         // Cancelled - do nothing
@@ -381,30 +420,112 @@ export class DashboardComponent implements OnInit {
    * Save a task (create or update)
    */
   saveTask() {
+    // Prevent double submission
+    if (this.isSubmittingTask) {
+      return;
+    }
+
+    // Validate required fields
+    if (!this.taskForm.title.trim()) {
+      this.toastService.error('Please enter a task title');
+      return;
+    }
+
     if (!this.taskForm.columnId) {
       this.toastService.error('Please select a column');
       return;
     }
 
-    if (this.isEditMode) {
-      const index = this.allTasks.findIndex(t => t.id === this.taskForm.id);
-      if (index !== -1) {
-        this.allTasks[index] = { ...this.taskForm };
-      }
-    } else {
-      this.taskForm.id = Date.now();
-      this.allTasks.push({ ...this.taskForm });
-      // Show success toast - auto-dismiss in 3 seconds
-      this.toastService.showToast('Task Added Successfully', 'success', 3000);
-    }
+    this.isSubmittingTask = true;
 
-    this.saveColumnsAndTasks();
-    this.filterTasks();
-    this.closeModal();
+    if (this.isEditMode) {
+      // Call API to update task
+      this.taskService.updateTask(this.taskForm.id.toString(), {
+        title: this.taskForm.title.trim(),
+        description: this.taskForm.description.trim(),
+        status: this.taskForm.columnId as any
+      }).subscribe(
+        (response) => {
+          const index = this.allTasks.findIndex(t => t.id === this.taskForm.id);
+          if (index !== -1) {
+            this.allTasks[index] = { ...this.taskForm };
+          }
+          
+          this.toastService.showToast(
+            `${response.message} (Status: ${response.statusCode})`,
+            'success',
+            3000
+          );
+          
+          this.closeModal();
+          setTimeout(() => {
+            this.filterTasks();
+            this.saveColumnsAndTasks();
+            this.cdr.detectChanges();
+          }, 0);
+          this.isSubmittingTask = false;
+        },
+        (error) => {
+          this.toastService.error('Failed to update task');
+          console.error('Task update error:', error);
+          this.isSubmittingTask = false;
+        }
+      );
+    } else {
+      // Call mock API to create task - simulates 200 response
+      const newTask = {
+        title: this.taskForm.title.trim(),
+        description: this.taskForm.description.trim(),
+        status: 'todo' as const,
+        boardId: this.taskForm.columnId
+      };
+
+      this.taskService.createTask(newTask).subscribe(
+        (response) => {
+          // Add task to local state
+          this.taskForm.id = Date.now();
+          this.allTasks.push({ ...this.taskForm });
+          
+          // Show success toast - auto-dismiss in 3 seconds
+          this.toastService.showToast(
+            `✓ ${response.message} (Status: ${response.statusCode})`,
+            'success',
+            3000
+          );
+          
+          // Close modal FIRST for immediate visual feedback
+          this.closeModal();
+          
+          // Defer heavy operations to next tick
+          setTimeout(() => {
+            this.filterTasks();
+            this.saveColumnsAndTasks();
+            this.cdr.detectChanges();
+          }, 0);
+          this.isSubmittingTask = false;
+        },
+        (error) => {
+          this.toastService.error('Failed to create task');
+          console.error('Task creation error:', error);
+          this.isSubmittingTask = false;
+        }
+      );
+    }
   }
 
   closeModal() {
     this.showTaskModal = false;
+    this.isEditMode = false;
+    // Reset form fields completely
+    this.taskForm = {
+      id: 0,
+      title: '',
+      description: '',
+      columnId: '',
+      priority: 'medium',
+      dueDate: '',
+      dueTime: ''
+    };
   }
 
   /**
@@ -432,11 +553,43 @@ export class DashboardComponent implements OnInit {
       // Update the task's columnId based on the target container
       droppedTask.columnId = event.container.id;
 
-      // Update in allTasks array
-      const taskIndex = this.allTasks.findIndex(t => t.id === droppedTask.id);
-      if (taskIndex !== -1) {
-        this.allTasks[taskIndex] = { ...droppedTask };
-      }
+      // Call API to update task status
+      const statusMap: Record<string, 'todo' | 'in-progress' | 'done'> = {
+        'todo': 'todo',
+        'in-progress': 'in-progress',
+        'done': 'done'
+      };
+      
+      const newStatus = statusMap[event.container.id] || 'todo';
+
+      this.taskService.updateTaskStatus(droppedTask.id.toString(), newStatus).subscribe(
+        (response) => {
+          // Update in allTasks array
+          const taskIndex = this.allTasks.findIndex(t => t.id === droppedTask.id);
+          if (taskIndex !== -1) {
+            this.allTasks[taskIndex] = { ...droppedTask };
+          }
+
+          // Show success toast with status code
+          this.toastService.showToast(
+            `Task moved (Status: ${response.statusCode})`,
+            'success',
+            2000
+          );
+        },
+        (error) => {
+          // Revert changes on error
+          const previousColumn = this.columns.find(c => 
+            c.tasks.some(t => t.id === droppedTask.id)
+          );
+          if (previousColumn) {
+            previousColumn.tasks = previousColumn.tasks.filter(t => t.id !== droppedTask.id);
+            event.previousContainer.data.push(droppedTask);
+          }
+          this.toastService.error('Failed to move task');
+          console.error('Task update error:', error);
+        }
+      );
     }
 
     // Re-sort and save
@@ -547,17 +700,26 @@ export class DashboardComponent implements OnInit {
     this.confirmationService.show(
       'Are you sure you want to logout?',
       () => {
-        // Confirmed - logout
-        this.authService.logout();
-        // Clear guest mode flag
-        localStorage.removeItem('guestMode');
-        // Clear search and reload
-        this.searchText = '';
-        this.currentUser = null;
-        this.isGuestMode = false;
-        this.toastService.success('Logged out successfully!');
-        this.router.navigate(['/login']);
-        this.cdr.detectChanges();
+        // Call logout API
+        this.authApiService.logout().subscribe(
+          (response) => {
+            this.authService.logout();
+            // Clear guest mode flag
+            localStorage.removeItem('guestMode');
+            localStorage.removeItem('authToken');
+            // Clear search and reload
+            this.searchText = '';
+            this.currentUser = null;
+            this.isGuestMode = false;
+            this.toastService.success(`✓ ${response.message} (Status: ${response.statusCode})`);
+            this.router.navigate(['/login']);
+            this.cdr.detectChanges();
+          },
+          (error) => {
+            console.error('Logout error:', error);
+            this.toastService.error('Logout failed');
+          }
+        );
       },
       () => {
         // Cancelled - do nothing
@@ -624,15 +786,28 @@ export class DashboardComponent implements OnInit {
     this.confirmationService.show(
       `Are you sure you want to delete "${task.title}"?`,
       () => {
-        // Confirmed - delete the task
-        const index = this.allTasks.findIndex(t => t.id === task.id);
-        if (index !== -1) {
-          this.allTasks.splice(index, 1);
-          this.saveColumnsAndTasks();
-          this.filterTasks();
-          // Show success toast - auto-dismiss in 3 seconds
-          this.toastService.showToast('Task Deleted Successfully', 'success', 3000);
-        }
+        // Confirmed - call API to delete task
+        this.taskService.deleteTask(task.id.toString()).subscribe(
+          (response) => {
+            const index = this.allTasks.findIndex(t => t.id === task.id);
+            if (index !== -1) {
+              this.allTasks.splice(index, 1);
+              this.saveColumnsAndTasks();
+              this.filterTasks();
+            }
+            
+            // Show success toast with status code
+            this.toastService.showToast(
+              `${response.message} (Status: ${response.statusCode})`,
+              'success',
+              3000
+            );
+          },
+          (error) => {
+            this.toastService.error('Failed to delete task');
+            console.error('Task deletion error:', error);
+          }
+        );
       },
       () => {
         // Cancelled - do nothing

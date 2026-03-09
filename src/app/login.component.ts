@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
+import { AuthApiService } from './auth-api.service';
 import { ToastService } from './toast.service';
 
 @Component({
@@ -18,9 +19,15 @@ export class LoginComponent implements OnInit {
   isLoading: boolean = false;
   showPassword: boolean = false;
   isSignUp: boolean = false;
+  
+  // Error tracking for specific fields
+  emailError: string = '';
+  passwordError: string = '';
+  generalError: string = '';
 
   constructor(
     private authService: AuthService,
+    private authApiService: AuthApiService,
     private router: Router,
     private toastService: ToastService
   ) {}
@@ -41,26 +48,70 @@ export class LoginComponent implements OnInit {
    * Handle login
    */
   login() {
-    if (!this.email || !this.password) {
-      this.toastService.error('Please enter both email and password');
+    // Clear previous errors
+    this.emailError = '';
+    this.passwordError = '';
+    this.generalError = '';
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!this.email) {
+      this.emailError = 'Email is required';
+      this.toastService.error('Please enter your email');
+      return;
+    }
+    if (!emailRegex.test(this.email)) {
+      this.emailError = 'Please enter a valid email address';
+      this.toastService.error('Invalid email format');
+      return;
+    }
+
+    // Validate password
+    if (!this.password) {
+      this.passwordError = 'Password is required';
+      this.toastService.error('Please enter your password');
       return;
     }
 
     this.isLoading = true;
     
-    // Simulate async operation
-    setTimeout(() => {
-      const result = this.authService.login(this.email, this.password);
-      
-      if (result.success) {
-        this.toastService.success('Login successful! Welcome back!');
-        this.router.navigate(['/dashboard']);
-      } else {
-        this.toastService.error(result.message);
+    this.authApiService.login(this.email, this.password).subscribe({
+      next: (response) => {
+        if (response.statusCode === 200 && response.success) {
+          this.toastService.success(`✓ ${response.message} (Status: ${response.statusCode})`);
+          
+          // Save user to auth service
+          if (response.data) {
+            this.authService.setCurrentUser({
+              id: response.data.id,
+              email: response.data.email,
+              name: response.data.name
+            });
+            localStorage.setItem('authToken', response.data.token);
+          }
+          
+          this.router.navigate(['/dashboard']);
+        }
+        this.isLoading = false;
+      },
+      error: (error) => {
+        const errorBody = error.error;
+        if (errorBody?.message) {
+          if (errorBody.message.toLowerCase().includes('email')) {
+            this.emailError = errorBody.message;
+          } else if (errorBody.message.toLowerCase().includes('password')) {
+            this.passwordError = errorBody.message;
+          } else {
+            this.generalError = errorBody.message;
+          }
+          this.toastService.error(errorBody.message);
+        } else {
+          this.generalError = 'Login failed. Please try again.';
+          this.toastService.error('Login failed. Please try again.');
+        }
+        this.isLoading = false;
       }
-      
-      this.isLoading = false;
-    }, 500);
+    });
   }
 
   /**
@@ -74,19 +125,35 @@ export class LoginComponent implements OnInit {
 
     this.isLoading = true;
     
-    // Simulate async operation
-    setTimeout(() => {
-      const result = this.authService.signup(this.email, this.password);
-      
-      if (result.success) {
-        this.toastService.success('Account created successfully! You are now logged in.');
-        this.router.navigate(['/dashboard']);
-      } else {
-        this.toastService.error(result.message);
+    this.authApiService.signup(this.email, this.password).subscribe({
+      next: (response) => {
+        if (response.success) {
+          this.toastService.success(`✓ ${response.message} (Status: ${response.statusCode})`);
+          
+          // Save user to auth service
+          if (response.data) {
+            this.authService.setCurrentUser({
+              id: response.data.id,
+              email: response.data.email,
+              name: response.data.name
+            });
+            localStorage.setItem('authToken', response.data.token);
+          }
+          
+          this.router.navigate(['/dashboard']);
+        }
+        this.isLoading = false;
+      },
+      error: (error) => {
+        const errorBody = error.error;
+        if (errorBody?.message) {
+          this.toastService.error(errorBody.message);
+        } else {
+          this.toastService.error('Signup failed. Please try again.');
+        }
+        this.isLoading = false;
       }
-      
-      this.isLoading = false;
-    }, 500);
+    });
   }
 
   /**
@@ -107,6 +174,11 @@ export class LoginComponent implements OnInit {
     this.email = '';
     this.password = '';
     this.showPassword = false;
+    
+    // Clear errors
+    this.emailError = '';
+    this.passwordError = '';
+    this.generalError = '';
   }
 
   /**
@@ -121,9 +193,16 @@ export class LoginComponent implements OnInit {
    */
   onSubmit(event: Event) {
     event.preventDefault();
+    console.log('📝 [FORM] Form submitted - event:', event);
+    console.log('📝 [FORM] isSignUp:', this.isSignUp);
+    console.log('📝 [FORM] email:', this.email);
+    console.log('📝 [FORM] password:', this.password);
+    
     if (this.isSignUp) {
+      console.log('📝 [FORM] Calling signup()');
       this.signup();
     } else {
+      console.log('📝 [FORM] Calling login()');
       this.login();
     }
   }

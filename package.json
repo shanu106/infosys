@@ -31,6 +31,8 @@
     "@angular/forms": "^21.1.4",
     "@angular/platform-browser": "^21.1.4",
     "@angular/router": "^21.1.4",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
     "ngx-toastr": "^20.0.5",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

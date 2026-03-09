@@ -230,25 +230,27 @@
       [(ngModel)]="taskForm.title"
       placeholder="Task title"
       class="modal-input"
+      [disabled]="isSubmittingTask"
     />
 
     <textarea
       [(ngModel)]="taskForm.description"
       placeholder="Task description"
       class="modal-textarea"
+      [disabled]="isSubmittingTask"
     ></textarea>
 
     <div class="form-row">
       <div class="form-group">
         <label for="columnSelect">Column:</label>
-        <select id="columnSelect" [(ngModel)]="taskForm.columnId">
+        <select id="columnSelect" [(ngModel)]="taskForm.columnId" [disabled]="isSubmittingTask">
           <option *ngFor="let col of columns" [value]="col.id">{{ col.title }}</option>
         </select>
       </div>
 
       <div class="form-group">
         <label for="taskPriority">Priority:</label>
-        <select id="taskPriority" [(ngModel)]="taskForm.priority">
+        <select id="taskPriority" [(ngModel)]="taskForm.priority" [disabled]="isSubmittingTask">
           <option value="low">Low</option>
           <option value="medium">Medium</option>
           <option value="high">High</option>
@@ -259,18 +261,20 @@
     <div class="form-row">
       <div class="form-group">
         <label for="dueDate">Due Date:</label>
-        <input id="dueDate" type="date" [(ngModel)]="taskForm.dueDate" />
+        <input id="dueDate" type="date" [(ngModel)]="taskForm.dueDate" [disabled]="isSubmittingTask" />
       </div>
 
       <div class="form-group">
         <label for="dueTime">Due Time:</label>
-        <input id="dueTime" type="time" [(ngModel)]="taskForm.dueTime" />
+        <input id="dueTime" type="time" [(ngModel)]="taskForm.dueTime" [disabled]="isSubmittingTask" />
       </div>
     </div>
 
     <div class="modal-actions">
-      <button (click)="saveTask()" class="save-btn">{{ isEditMode ? 'Update' : 'Create' }}</button>
-      <button (click)="closeModal()" class="cancel-btn">Cancel</button>
+      <button (click)="saveTask()" [disabled]="isSubmittingTask" class="save-btn">
+        {{ isSubmittingTask ? '⏳ Processing...' : (isEditMode ? 'Update' : 'Create') }}
+      </button>
+      <button (click)="closeModal()" [disabled]="isSubmittingTask" class="cancel-btn">Cancel</button>
     </div>
   </div>
 </div>

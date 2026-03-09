@@ -152,6 +152,15 @@ export class AuthService {
   }
 
   /**
+   * Set current user
+   */
+  setCurrentUser(user: User): void {
+    this.currentUserSubject.next(user);
+    this.isAuthenticatedSubject.next(true);
+    localStorage.setItem('user', JSON.stringify(user));
+  }
+
+  /**
    * Check if user is authenticated
    */
   isAuthenticated(): boolean {

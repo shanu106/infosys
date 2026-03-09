@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ToastService, Toast } from './toast.service';
-import { trigger, state, style, transition, animate } from '@angular/animations';
+import { ToastService } from './toast.service';
+import { trigger, transition, style, animate } from '@angular/animations';
+import { ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-toast',
@@ -9,6 +10,7 @@ import { trigger, state, style, transition, animate } from '@angular/animations'
   imports: [CommonModule],
   templateUrl: './toast.component.html',
   styleUrls: ['./toast.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('toastAnimation', [
       transition(':enter', [
@@ -21,17 +23,12 @@ import { trigger, state, style, transition, animate } from '@angular/animations'
     ])
   ]
 })
-export class ToastComponent implements OnInit {
-  toasts: Toast[] = [];
+export class ToastComponent {
+  get toasts$() {
+    return this.toastService.toasts$;
+  }
 
   constructor(private toastService: ToastService) {}
-
-  ngOnInit() {
-    this.toastService.toasts$.subscribe(toasts => {
-      console.log(`[ToastComponent] Received toasts update. Count: ${toasts.length}, IDs: [${toasts.map(t => t.id).join(', ')}]`);
-      this.toasts = toasts;
-    });
-  }
 
   /**
    * Get icon SVG based on toast type
