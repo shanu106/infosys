@@ -65,10 +65,28 @@
               *ngIf="currentUser" 
               (click)="toggleProfileMenu()" 
               title="User profile">
-        <div class="avatar-circle" [style.background-color]="getAvatarColor(currentUser.email)">
+        <!-- Emoji avatar -->
+        <div class="avatar-circle emoji-display" *ngIf="currentUser.avatar && isEmojiAvatar(currentUser.avatar)">
+          {{ currentUser.avatar }}
+        </div>
+        <!-- Image avatar -->
+        <div class="avatar-circle image-display" *ngIf="currentUser.avatar && !isEmojiAvatar(currentUser.avatar)">
+          <img [src]="currentUser.avatar" alt="Profile" />
+        </div>
+        <!-- Default initials avatar -->
+        <div class="avatar-circle" 
+             *ngIf="!currentUser.avatar"
+             [style.background-color]="getAvatarColor(currentUser.email)">
           {{ getAvatarInitials(currentUser.email) }}
         </div>
         <div class="profile-dropdown" *ngIf="showProfileMenu">
+          <button class="dropdown-edit-btn" (click)="openProfileEdit()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Edit Profile
+          </button>
           <button class="dropdown-logout-btn" (click)="logout()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -113,6 +131,40 @@
 <!-- Auth Popup -->
 <app-auth-popup *ngIf="showAuthPopup" (close)="closeAuthPopup()"></app-auth-popup>
 
+<!-- Profile Edit Modal -->
+<app-profile-edit *ngIf="showProfileEdit" (close)="closeProfileEdit()"></app-profile-edit>
+
+<!-- Task Progress Section -->
+<div class="task-progress-section">
+  <div class="progress-header">
+    <h3 class="progress-title">Task Progress</h3>
+    <span class="progress-summary">{{ getTotalCount() }} Total Tasks &bull; {{ getOverallCompletionPercent() }}% Complete</span>
+  </div>
+
+  <!-- Overall Progress Bar -->
+  <div class="overall-progress-bar">
+    <div class="progress-bar-track">
+      <ng-container *ngFor="let column of columns; let i = index">
+        <div class="progress-bar-segment"
+             [style.width.%]="getColumnPercentage(column.id)"
+             [style.background-color]="getColumnColor(i)"
+             [title]="column.title + ': ' + getColumnPercentage(column.id) + '%'">
+        </div>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- Column Stats Cards -->
+  <div class="progress-stats-row">
+    <div class="progress-stat-card" *ngFor="let column of columns; let i = index">
+      <div class="stat-card-indicator" [style.border-color]="getColumnColor(i)"></div>
+      <span class="stat-card-label">{{ column.title }}</span>
+      <span class="stat-card-count">{{ column.tasks.length }}</span>
+      <span class="stat-card-percent">{{ getColumnPercentage(column.id) }}%</span>
+    </div>
+  </div>
+</div>
+
 <div class="app-wrapper" [ngClass]="currentView">
   <!-- Scroll Container for Horizontal Scrolling -->
   <div class="scroll-container" 
@@ -136,6 +188,7 @@
       <div class="column-header">
         <h3 class="column-title">{{ column.title }}</h3>
         <span class="column-count">{{ column.tasks.length }}</span>
+        <span class="column-percent-badge" [style.background-color]="getColumnColor(i)">{{ getColumnPercentage(column.id) }}%</span>
         <button
           *ngIf="columns.length > 1"
           class="delete-column-btn"

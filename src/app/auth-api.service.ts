@@ -1,6 +1,13 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, from } from 'rxjs';
+import axios from 'axios';
+
+function handleAxiosError(err: any): never {
+  if (err.response) {
+    throw { error: err.response.data, status: err.response.status };
+  }
+  throw { error: { message: err.message || 'Network error' }, status: 0 };
+}
 
 export interface LoginRequest {
   email: string;
@@ -27,26 +34,56 @@ export interface AuthResponse {
 export class AuthApiService {
   private apiUrl = 'http://localhost:3000/api/auth';
 
-  constructor(private http: HttpClient) {}
-
   /**
    * Login with email and password
    */
   login(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { email, password });
+    return from(
+      axios.post<AuthResponse>(`${this.apiUrl}/login`, { email, credential: btoa(password) })
+        .then(res => res.data)
+        .catch(handleAxiosError)
+    );
   }
 
   /**
    * Signup with email and password
    */
   signup(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/signup`, { email, password });
+    return from(
+      axios.post<AuthResponse>(`${this.apiUrl}/signup`, { email, credential: btoa(password) })
+        .then(res => res.data)
+        .catch(handleAxiosError)
+    );
   }
 
   /**
    * Logout
    */
   logout(): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/logout`, {});
+    return from(
+      axios.post<AuthResponse>(`${this.apiUrl}/logout`, {})
+        .then(res => res.data)
+        .catch(handleAxiosError)
+    );
+  }
+
+  /**
+   * Update user profile
+   */
+  updateProfile(userId: string, updates: { name?: string; avatar?: string; password?: string; currentPassword?: string }): Observable<AuthResponse> {
+    const payload: any = { ...updates };
+    if (payload.password) {
+      payload.credential = btoa(payload.password);
+      delete payload.password;
+    }
+    if (payload.currentPassword) {
+      payload.currentCredential = btoa(payload.currentPassword);
+      delete payload.currentPassword;
+    }
+    return from(
+      axios.put<AuthResponse>(`${this.apiUrl}/profile/${userId}`, payload)
+        .then(res => res.data)
+        .catch(handleAxiosError)
+    );
   }
 }

@@ -5,6 +5,7 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  avatar?: string; // emoji or base64 image data URL
 }
 
 @Injectable({
@@ -158,6 +159,49 @@ export class AuthService {
     this.currentUserSubject.next(user);
     this.isAuthenticatedSubject.next(true);
     localStorage.setItem('user', JSON.stringify(user));
+  }
+
+  /**
+   * Update user profile
+   */
+  updateProfile(updates: Partial<User>): void {
+    const current = this.currentUserSubject.value;
+    if (current) {
+      const updated = { ...current, ...updates };
+      this.currentUserSubject.next(updated);
+      localStorage.setItem('user', JSON.stringify(updated));
+
+      // Also update in the users list
+      const users = JSON.parse(localStorage.getItem('users') || '[]');
+      const idx = users.findIndex((u: any) => u.id === current.id);
+      if (idx !== -1) {
+        users[idx] = { ...users[idx], ...updates };
+        localStorage.setItem('users', JSON.stringify(users));
+      }
+    }
+  }
+
+  /**
+   * Update password
+   */
+  updatePassword(currentPassword: string, newPassword: string): { success: boolean; message: string } {
+    const current = this.currentUserSubject.value;
+    if (!current) return { success: false, message: 'Not logged in' };
+
+    const users = JSON.parse(localStorage.getItem('users') || '[]');
+    const user = users.find((u: any) => u.id === current.id);
+    if (!user) return { success: false, message: 'User not found' };
+
+    if (user.password !== currentPassword) {
+      return { success: false, message: 'Current password is incorrect' };
+    }
+    if (newPassword.length < 6) {
+      return { success: false, message: 'New password must be at least 6 characters' };
+    }
+
+    user.password = newPassword;
+    localStorage.setItem('users', JSON.stringify(users));
+    return { success: true, message: 'Password updated successfully' };
   }
 
   /**

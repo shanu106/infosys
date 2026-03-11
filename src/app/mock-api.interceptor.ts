@@ -1,5 +1,16 @@
 import { HttpInterceptorFn, HttpResponse, HttpErrorResponse } from '@angular/common/http';
-import { of, throwError, delay } from 'rxjs';
+import { of, throwError, delay, map } from 'rxjs';
+
+/**
+ * Decode base64 credential sent by AuthApiService
+ */
+function decodeCredential(credential: string): string {
+  try {
+    return atob(credential);
+  } catch {
+    return credential;
+  }
+}
 
 // In-memory storage for mock data
 let mockUsers: any[] = [
@@ -21,7 +32,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
   // Mock authentication endpoints
   if (req.url.includes('/api/auth/login') && req.method === 'POST') {
     const email = body?.email || '';
-    const password = body?.password || '';
+    const password = body?.credential ? decodeCredential(body.credential) : (body?.password || '');
     
     console.log(`🔄 [MOCK] Login request: ${email}`);
 
@@ -29,10 +40,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       console.log(`❌ [MOCK] Invalid email format: ${email}`);
-      return of(new HttpResponse({
+      return throwError(() => new HttpErrorResponse({
         status: 400,
         statusText: 'Bad Request',
-        body: {
+        error: {
           statusCode: 400,
           message: 'Please enter a valid email address',
           success: false,
@@ -46,10 +57,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     const user = mockUsers.find(u => u.email === email);
     if (!user) {
       console.log(`❌ [MOCK] User not found: ${email}`);
-      return of(new HttpResponse({
+      return throwError(() => new HttpErrorResponse({
         status: 404,
         statusText: 'Not Found',
-        body: {
+        error: {
           statusCode: 404,
           message: 'Email not found. Please check your email or sign up.',
           success: false,
@@ -62,10 +73,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     // Check password
     if (user.password !== password) {
       console.log(`❌ [MOCK] Incorrect password for: ${email}`);
-      return of(new HttpResponse({
+      return throwError(() => new HttpErrorResponse({
         status: 401,
         statusText: 'Unauthorized',
-        body: {
+        error: {
           statusCode: 401,
           message: 'Incorrect password. Please try again.',
           success: false,
@@ -97,7 +108,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
 
   if (req.url.includes('/api/auth/signup') && req.method === 'POST') {
     const email = body?.email || '';
-    const password = body?.password || '';
+    const password = body?.credential ? decodeCredential(body.credential) : (body?.password || '');
 
     console.log(`🔄 [MOCK] Signup request: ${email}`);
 
@@ -105,10 +116,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       console.log(`❌ [MOCK] Invalid email format: ${email}`);
-      return of(new HttpResponse({
+      return throwError(() => new HttpErrorResponse({
         status: 400,
         statusText: 'Bad Request',
-        body: {
+        error: {
           statusCode: 400,
           message: 'Please enter a valid email address',
           success: false,
@@ -121,10 +132,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     // Validate password length
     if (password.length < 6) {
       console.log(`❌ [MOCK] Password too short`);
-      return of(new HttpResponse({
+      return throwError(() => new HttpErrorResponse({
         status: 400,
         statusText: 'Bad Request',
-        body: {
+        error: {
           statusCode: 400,
           message: 'Password must be at least 6 characters',
           success: false,
@@ -137,10 +148,10 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     // Check if email already exists
     if (mockUsers.some(u => u.email === email)) {
       console.log(`❌ [MOCK] Email already exists: ${email}`);
-      return of(new HttpResponse({
+      return throwError(() => new HttpErrorResponse({
         status: 409,
         statusText: 'Conflict',
-        body: {
+        error: {
           statusCode: 409,
           message: 'Email already registered',
           success: false,

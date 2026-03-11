@@ -12,6 +12,7 @@ import { AuthPopupComponent } from './auth-popup.component';
 import { AuthService, User } from './auth.service';
 import { AuthApiService } from './auth-api.service';
 import { TaskService } from './task.service';
+import { ProfileEditComponent } from './profile-edit.component';
 
 export interface Task {
   id: number;
@@ -32,7 +33,7 @@ export interface Column {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [FormsModule, CommonModule, DragDropModule, ToastComponent, ConfirmationPopupComponent, AuthPopupComponent],
+  imports: [FormsModule, CommonModule, DragDropModule, ToastComponent, ConfirmationPopupComponent, AuthPopupComponent, ProfileEditComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css'],
   encapsulation: ViewEncapsulation.None,
@@ -69,6 +70,7 @@ export class DashboardComponent implements OnInit {
   isGuestMode: boolean = false;
   showAuthPopup = false;
   showProfileMenu = false;
+  showProfileEdit = false;
 
   showTaskModal = false;
   isEditMode = false;
@@ -694,6 +696,21 @@ export class DashboardComponent implements OnInit {
   }
 
   /**
+   * Open profile edit modal
+   */
+  openProfileEdit() {
+    this.showProfileMenu = false;
+    this.showProfileEdit = true;
+  }
+
+  /**
+   * Close profile edit modal
+   */
+  closeProfileEdit() {
+    this.showProfileEdit = false;
+  }
+
+  /**
    * Logout the current user
    */
   logout() {
@@ -753,6 +770,13 @@ export class DashboardComponent implements OnInit {
       return (parts[0][0] + parts[1][0]).toUpperCase();
     }
     return email.substring(0, 2).toUpperCase();
+  }
+
+  /**
+   * Check if avatar value is an emoji (not a data URL)
+   */
+  isEmojiAvatar(value: string): boolean {
+    return !!value && !value.startsWith('data:');
   }
 
   /**
@@ -837,6 +861,36 @@ export class DashboardComponent implements OnInit {
 
   getTotalCount(): number {
     return this.allTasks.length;
+  }
+
+  /**
+   * Get percentage of tasks in a specific column
+   */
+  getColumnPercentage(columnId: string): number {
+    const total = this.allTasks.length;
+    if (total === 0) return 0;
+    return Math.round((this.allTasks.filter(t => t.columnId === columnId).length / total) * 100);
+  }
+
+  /**
+   * Get overall completion percentage (tasks in last column are considered "completed")
+   */
+  getOverallCompletionPercent(): number {
+    const total = this.allTasks.length;
+    if (total === 0) return 0;
+    // Last column is considered the "done/completed" column
+    const lastColumn = this.columns[this.columns.length - 1];
+    if (!lastColumn) return 0;
+    const completedCount = this.allTasks.filter(t => t.columnId === lastColumn.id).length;
+    return Math.round((completedCount / total) * 100);
+  }
+
+  /**
+   * Get color for column progress based on index
+   */
+  getColumnColor(index: number): string {
+    const colors = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899', '#f97316'];
+    return colors[index % colors.length];
   }
 
   /**

@@ -217,6 +217,7 @@ body {
   border-bottom: 1px solid rgba(124, 58, 237, 0.1);
   padding: 16px 0;
   position: relative;
+  z-index: 1000;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   width: 100%;
   box-sizing: border-box;
@@ -998,6 +999,66 @@ body {
   border-radius: 6px;
 }
 
+/* Edit Profile Button */
+.dropdown-edit-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: none;
+  background: none;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 13px;
+  font-weight: 600;
+  justify-content: flex-start;
+  border-radius: 6px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.dropdown-edit-btn:hover {
+  background: rgba(124, 58, 237, 0.08);
+  color: #7c3aed;
+}
+
+.dropdown-edit-btn svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+:global(.dark-theme) .dropdown-edit-btn {
+  color: #d1d5db;
+  border-bottom-color: #374151;
+}
+
+:global(.dark-theme) .dropdown-edit-btn:hover {
+  background: rgba(167, 139, 250, 0.15);
+  color: #a78bfa;
+}
+
+/* Emoji & Image Avatar Display in Header */
+.emoji-display {
+  background: linear-gradient(135deg, #f3e8ff, #ede9fe) !important;
+  font-size: 24px;
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+
+.image-display {
+  overflow: hidden;
+  padding: 0;
+}
+
+.image-display img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
 .dropdown-logout-btn:hover {
   background: rgba(124, 58, 237, 0.1);
   color: #a855f7;
@@ -1052,6 +1113,211 @@ body {
   background: linear-gradient(135deg, #f87171 0%, #f87171 100%);
   color: white;
   border-color: #dc2626;
+}
+
+/* ===== Task Progress Section ===== */
+.task-progress-section {
+  background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+  border: 1px solid rgba(124, 58, 237, 0.08);
+  border-radius: 16px;
+  padding: 24px 32px;
+  margin: 16px 32px 0;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+}
+
+.progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.progress-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.progress-summary {
+  font-size: 0.9rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+/* Overall Progress Bar */
+.overall-progress-bar {
+  margin-bottom: 20px;
+}
+
+.progress-bar-track {
+  display: flex;
+  height: 12px;
+  background: #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.progress-bar-segment {
+  height: 100%;
+  transition: width 0.4s ease;
+  min-width: 0;
+  border-radius: 2px;
+}
+
+.progress-bar-segment:first-child {
+  border-radius: 8px 2px 2px 8px;
+}
+
+.progress-bar-segment:last-child {
+  border-radius: 2px 8px 8px 2px;
+}
+
+.progress-bar-segment:only-child {
+  border-radius: 8px;
+}
+
+/* Column Stats Cards Row */
+.progress-stats-row {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.progress-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px 18px;
+  min-width: 100px;
+  flex: 1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.progress-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.stat-card-indicator {
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  border: 2px solid #3b82f6;
+  background: transparent;
+  margin-bottom: 4px;
+}
+
+.stat-card-label {
+  font-size: 0.75rem;
+  color: #6b7280;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  text-align: center;
+}
+
+.stat-card-count {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #1f2937;
+  line-height: 1;
+}
+
+.stat-card-percent {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #7c3aed;
+  background: rgba(124, 58, 237, 0.08);
+  padding: 2px 10px;
+  border-radius: 12px;
+}
+
+/* Column Header Percentage Badge */
+.column-percent-badge {
+  color: white;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 36px;
+  text-align: center;
+}
+
+/* Dark theme for progress section */
+html.dark-theme .task-progress-section {
+  background: linear-gradient(135deg, #1e1b2e 0%, #1a1a2e 100%);
+  border-color: rgba(139, 92, 246, 0.15);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+html.dark-theme .progress-title {
+  color: #e5e7eb;
+}
+
+html.dark-theme .progress-summary {
+  color: #9ca3af;
+}
+
+html.dark-theme .progress-bar-track {
+  background: #374151;
+}
+
+html.dark-theme .progress-stat-card {
+  background: #1f1b30;
+  border-color: rgba(139, 92, 246, 0.15);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+html.dark-theme .progress-stat-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+html.dark-theme .stat-card-label {
+  color: #9ca3af;
+}
+
+html.dark-theme .stat-card-count {
+  color: #e5e7eb;
+}
+
+html.dark-theme .stat-card-percent {
+  background: rgba(139, 92, 246, 0.15);
+  color: #a78bfa;
+}
+
+/* Responsive - smaller screens */
+@media (max-width: 768px) {
+  .task-progress-section {
+    margin: 12px 16px 0;
+    padding: 16px 20px;
+  }
+
+  .progress-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .progress-stats-row {
+    gap: 10px;
+  }
+
+  .progress-stat-card {
+    min-width: 80px;
+    padding: 10px 12px;
+  }
+
+  .stat-card-count {
+    font-size: 1.3rem;
+  }
 }
 
 /* App Wrapper for View Simulation */
