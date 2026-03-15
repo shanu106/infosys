@@ -90,6 +90,9 @@ export class DashboardComponent implements OnInit {
   showColumnModal = false;
   newColumnName: string = '';
 
+  // Stats graph modal
+  showStatsGraph = false;
+
   // Scroll behavior properties
   isScrolling = false;
   scrollStartX = 0;
@@ -484,8 +487,8 @@ export class DashboardComponent implements OnInit {
 
       this.taskService.createTask(newTask).subscribe(
         (response) => {
-          // Add task to local state
-          this.taskForm.id = Date.now();
+          // Add task to local state - use server-returned ID for consistency
+          this.taskForm.id = Number(response.data?.id) || Date.now();
           this.allTasks.push({ ...this.taskForm });
           
           // Show success toast - auto-dismiss in 3 seconds
@@ -553,25 +556,20 @@ export class DashboardComponent implements OnInit {
       );
 
       // Update the task's columnId based on the target container
+      const previousColumnId = droppedTask.columnId;
       droppedTask.columnId = event.container.id;
 
+      // Update in allTasks array immediately
+      const taskIndex = this.allTasks.findIndex(t => t.id === droppedTask.id);
+      if (taskIndex !== -1) {
+        this.allTasks[taskIndex] = { ...droppedTask };
+      }
+
       // Call API to update task status
-      const statusMap: Record<string, 'todo' | 'in-progress' | 'done'> = {
-        'todo': 'todo',
-        'in-progress': 'in-progress',
-        'done': 'done'
-      };
-      
-      const newStatus = statusMap[event.container.id] || 'todo';
-
-      this.taskService.updateTaskStatus(droppedTask.id.toString(), newStatus).subscribe(
+      this.taskService.updateTask(droppedTask.id.toString(), {
+        status: event.container.id as any
+      }).subscribe(
         (response) => {
-          // Update in allTasks array
-          const taskIndex = this.allTasks.findIndex(t => t.id === droppedTask.id);
-          if (taskIndex !== -1) {
-            this.allTasks[taskIndex] = { ...droppedTask };
-          }
-
           // Show success toast with status code
           this.toastService.showToast(
             `Task moved (Status: ${response.statusCode})`,
@@ -580,16 +578,8 @@ export class DashboardComponent implements OnInit {
           );
         },
         (error) => {
-          // Revert changes on error
-          const previousColumn = this.columns.find(c => 
-            c.tasks.some(t => t.id === droppedTask.id)
-          );
-          if (previousColumn) {
-            previousColumn.tasks = previousColumn.tasks.filter(t => t.id !== droppedTask.id);
-            event.previousContainer.data.push(droppedTask);
-          }
-          this.toastService.error('Failed to move task');
-          console.error('Task update error:', error);
+          // API failed but local state is already updated and saved
+          console.error('Task update API error:', error);
         }
       );
     }
@@ -776,7 +766,7 @@ export class DashboardComponent implements OnInit {
    * Check if avatar value is an emoji (not a data URL)
    */
   isEmojiAvatar(value: string): boolean {
-    return !!value && !value.startsWith('data:');
+    return !!value && !value.startsWith('data:') && !value.startsWith('http');
   }
 
   /**
@@ -891,6 +881,68 @@ export class DashboardComponent implements OnInit {
   getColumnColor(index: number): string {
     const colors = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899', '#f97316'];
     return colors[index % colors.length];
+  }
+
+  getColumnColorLight(index: number): string {
+    const colors = ['#93c5fd', '#fcd34d', '#6ee7b7', '#c4b5fd', '#fca5a5', '#67e8f9', '#f9a8d4', '#fdba74'];
+    return colors[index % colors.length];
+  }
+
+  getDonutSegments(): { color: string; dash: string; offset: number }[] {
+    const total = this.getTotalCount();
+    if (total === 0) return [];
+    const circumference = 2 * Math.PI * 70; // r=70
+    let accumulated = 0;
+    return this.columns.map((col, i) => {
+      const pct = col.tasks.length / total;
+      const segLen = pct * circumference;
+      const gap = circumference - segLen;
+      const offset = -accumulated;
+      accumulated += segLen;
+      return {
+        color: this.getColumnColor(i),
+        dash: `${segLen} ${gap}`,
+        offset
+      };
+    });
+  }
+
+  getPriorityCount(priority: 'low' | 'medium' | 'high'): number {
+    return this.allTasks.filter(t => t.priority === priority).length;
+  }
+
+  getPriorityPercent(priority: 'low' | 'medium' | 'high'): number {
+    const total = this.allTasks.length;
+    if (total === 0) return 0;
+    return Math.round((this.getPriorityCount(priority) / total) * 100);
+  }
+
+  getPriorityDonutSegments(): { color: string; dash: string; offset: number }[] {
+    const total = this.getTotalCount();
+    if (total === 0) return [];
+    const circumference = 2 * Math.PI * 70;
+    const priorities: { key: 'high' | 'medium' | 'low'; color: string }[] = [
+      { key: 'high', color: '#ef4444' },
+      { key: 'medium', color: '#f59e0b' },
+      { key: 'low', color: '#10b981' }
+    ];
+    let accumulated = 0;
+    return priorities
+      .filter(p => this.getPriorityCount(p.key) > 0)
+      .map(p => {
+        const pct = this.getPriorityCount(p.key) / total;
+        const segLen = pct * circumference;
+        const gap = circumference - segLen;
+        const offset = -accumulated;
+        accumulated += segLen;
+        return { color: p.color, dash: `${segLen} ${gap}`, offset };
+      });
+  }
+
+  getBarHeight(count: number): number {
+    const max = Math.max(...this.columns.map(c => c.tasks.length), 1);
+    // Return pixel height: max column gets 280px, others proportional
+    return Math.max(Math.round((count / max) * 280), 8);
   }
 
   /**

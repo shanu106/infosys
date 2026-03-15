@@ -31,7 +31,6 @@
           class="search-input"
         />
       </div>
-      <button class="btn btn-search">search</button>
     </div>
 
     <!-- RIGHT: Buttons + Theme + User Profile -->
@@ -138,7 +137,15 @@
 <div class="task-progress-section">
   <div class="progress-header">
     <h3 class="progress-title">Task Progress</h3>
-    <span class="progress-summary">{{ getTotalCount() }} Total Tasks &bull; {{ getOverallCompletionPercent() }}% Complete</span>
+    <div class="progress-header-right">
+      <span class="progress-summary">{{ getTotalCount() }} Total Tasks &bull; <span class="progress-complete-pct">{{ getOverallCompletionPercent() }}% Complete</span></span>
+      <button class="btn-view-stats" (click)="showStatsGraph = true" title="View Statistics Graph">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 20V10M12 20V4M6 20V14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        View Stats
+      </button>
+    </div>
   </div>
 
   <!-- Overall Progress Bar -->
@@ -328,6 +335,130 @@
         {{ isSubmittingTask ? '⏳ Processing...' : (isEditMode ? 'Update' : 'Create') }}
       </button>
       <button (click)="closeModal()" [disabled]="isSubmittingTask" class="cancel-btn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Statistics Graph Modal -->
+<div class="stats-graph-overlay" *ngIf="showStatsGraph" (click)="showStatsGraph = false">
+  <div class="stats-graph-modal" (click)="$event.stopPropagation()">
+    <div class="stats-modal-header">
+      <h2 class="stats-modal-title">📊 Task Statistics</h2>
+      <button class="stats-modal-close" (click)="showStatsGraph = false">&times;</button>
+    </div>
+    <div class="stats-modal-body">
+      <!-- Row 1: Status Donut + Column Bar Charts -->
+      <div class="stats-row">
+        <!-- Left: Donut Chart by Status -->
+        <div class="stats-donut-section">
+          <h3 class="stats-section-title">⚙ Tasks by Status</h3>
+          <div class="donut-chart-wrapper">
+            <svg viewBox="0 0 200 200" class="donut-chart-svg">
+              <ng-container *ngFor="let seg of getDonutSegments(); let i = index">
+                <circle cx="100" cy="100" r="70" fill="none"
+                        [attr.stroke]="seg.color"
+                        stroke-width="35"
+                        [attr.stroke-dasharray]="seg.dash"
+                        [attr.stroke-dashoffset]="seg.offset"
+                        [attr.transform]="'rotate(-90 100 100)'"
+                        class="donut-segment" />
+              </ng-container>
+              <text x="100" y="93" text-anchor="middle" class="donut-center-count">{{ getTotalCount() }}</text>
+              <text x="100" y="113" text-anchor="middle" class="donut-center-label">Tasks</text>
+            </svg>
+            <div class="donut-legend">
+              <div class="donut-legend-item" *ngFor="let column of columns; let i = index">
+                <span class="donut-legend-color" [style.background-color]="getColumnColor(i)"></span>
+                <span class="donut-legend-label">{{ column.title }}</span>
+                <span class="donut-legend-count">{{ column.tasks.length }}</span>
+                <span class="donut-legend-percent">{{ getColumnPercentage(column.id) }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Column Distribution Bars -->
+        <div class="stats-bars-section">
+          <h3 class="stats-section-title">📋 Column Distribution</h3>
+          <div class="stats-bar-list">
+            <div class="stats-bar-item" *ngFor="let column of columns; let i = index">
+              <div class="stats-bar-label-row">
+                <span class="stats-bar-dot" [style.background-color]="getColumnColor(i)"></span>
+                <span class="stats-bar-name">{{ column.title }}</span>
+              </div>
+              <div class="stats-bar-track">
+                <div class="stats-bar-fill"
+                     [style.width.%]="getColumnPercentage(column.id)"
+                     [style.background]="'linear-gradient(90deg, ' + getColumnColor(i) + ', ' + getColumnColorLight(i) + ')'"
+                >
+                  <span class="stats-bar-value" *ngIf="getColumnPercentage(column.id) > 8">{{ column.tasks.length }}</span>
+                </div>
+                <span class="stats-bar-percent">{{ getColumnPercentage(column.id) }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Priority Donut + Vertical Bar Graph -->
+      <div class="stats-row">
+        <!-- Left: Priority Donut -->
+        <div class="stats-donut-section">
+          <h3 class="stats-section-title">🚩 Tasks by Priority</h3>
+          <div class="donut-chart-wrapper">
+            <svg viewBox="0 0 200 200" class="donut-chart-svg">
+              <ng-container *ngFor="let seg of getPriorityDonutSegments()">
+                <circle cx="100" cy="100" r="70" fill="none"
+                        [attr.stroke]="seg.color"
+                        stroke-width="35"
+                        [attr.stroke-dasharray]="seg.dash"
+                        [attr.stroke-dashoffset]="seg.offset"
+                        [attr.transform]="'rotate(-90 100 100)'"
+                        class="donut-segment" />
+              </ng-container>
+              <text x="100" y="93" text-anchor="middle" class="donut-center-count">{{ getTotalCount() }}</text>
+              <text x="100" y="113" text-anchor="middle" class="donut-center-label">Priority</text>
+            </svg>
+            <div class="donut-legend">
+              <div class="donut-legend-item">
+                <span class="donut-legend-color" style="background-color: #ef4444;"></span>
+                <span class="donut-legend-label">High</span>
+                <span class="donut-legend-count">{{ getPriorityCount('high') }}</span>
+                <span class="donut-legend-percent priority-high">{{ getPriorityPercent('high') }}%</span>
+              </div>
+              <div class="donut-legend-item">
+                <span class="donut-legend-color" style="background-color: #f59e0b;"></span>
+                <span class="donut-legend-label">Medium</span>
+                <span class="donut-legend-count">{{ getPriorityCount('medium') }}</span>
+                <span class="donut-legend-percent priority-medium">{{ getPriorityPercent('medium') }}%</span>
+              </div>
+              <div class="donut-legend-item">
+                <span class="donut-legend-color" style="background-color: #10b981;"></span>
+                <span class="donut-legend-label">Low</span>
+                <span class="donut-legend-count">{{ getPriorityCount('low') }}</span>
+                <span class="donut-legend-percent priority-low">{{ getPriorityPercent('low') }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Vertical Bar Graph -->
+        <div class="stats-bars-section">
+          <h3 class="stats-section-title">📊 Task Count Graph</h3>
+          <div class="vertical-bar-graph">
+            <div class="vbar-chart-area">
+              <div class="vbar-column" *ngFor="let column of columns; let i = index">
+                <span class="vbar-count">{{ column.tasks.length }}</span>
+                <div class="vbar-bar"
+                     [style.height.px]="getBarHeight(column.tasks.length)"
+                     [style.background]="'linear-gradient(180deg, ' + getColumnColor(i) + ', ' + getColumnColorLight(i) + ')'">
+                </div>
+                <span class="vbar-label">{{ column.title }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>

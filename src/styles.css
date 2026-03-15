@@ -29,3 +29,12 @@ body::before {
 * {
   box-sizing: border-box;
 }
+
+/* Dark theme body override */
+html.dark-theme body {
+  background: #000000;
+}
+
+html.dark-theme body::before {
+  background: none;
+}

@@ -1,10 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { AuthApiService } from './auth-api.service';
 import { ToastService } from './toast.service';
+
+declare var google: any;
 
 @Component({
   selector: 'app-login',
@@ -16,20 +18,24 @@ import { ToastService } from './toast.service';
 export class LoginComponent implements OnInit {
   email: string = '';
   password: string = '';
+  confirmPassword: string = '';
   isLoading: boolean = false;
   showPassword: boolean = false;
+  showConfirmPassword: boolean = false;
   isSignUp: boolean = false;
   
   // Error tracking for specific fields
   emailError: string = '';
   passwordError: string = '';
+  confirmPasswordError: string = '';
   generalError: string = '';
 
   constructor(
     private authService: AuthService,
     private authApiService: AuthApiService,
     private router: Router,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private ngZone: NgZone
   ) {}
 
   ngOnInit() {
@@ -118,8 +124,22 @@ export class LoginComponent implements OnInit {
    * Handle signup
    */
   signup() {
+    this.confirmPasswordError = '';
+
     if (!this.email || !this.password) {
       this.toastService.error('Please enter both email and password');
+      return;
+    }
+
+    if (!this.confirmPassword) {
+      this.confirmPasswordError = 'Please confirm your password';
+      this.toastService.error('Please confirm your password');
+      return;
+    }
+
+    if (this.password !== this.confirmPassword) {
+      this.confirmPasswordError = 'Passwords do not match';
+      this.toastService.error('Passwords do not match');
       return;
     }
 
@@ -173,11 +193,14 @@ export class LoginComponent implements OnInit {
     this.isSignUp = !this.isSignUp;
     this.email = '';
     this.password = '';
+    this.confirmPassword = '';
     this.showPassword = false;
+    this.showConfirmPassword = false;
     
     // Clear errors
     this.emailError = '';
     this.passwordError = '';
+    this.confirmPasswordError = '';
     this.generalError = '';
   }
 
@@ -205,5 +228,53 @@ export class LoginComponent implements OnInit {
       console.log('📝 [FORM] Calling login()');
       this.login();
     }
+  }
+
+  /**
+   * Google Sign-In
+   */
+  signInWithGoogle() {
+    if (typeof google === 'undefined' || !google.accounts) {
+      this.toastService.error('Google Sign-In is loading. Please try again.');
+      return;
+    }
+
+    google.accounts.id.initialize({
+      client_id: '138311047057-kjf1c2hrjqnhvpjt8rr1ikn3o1cc5f1t.apps.googleusercontent.com',
+      callback: (response: any) => this.handleGoogleCredential(response)
+    });
+
+    google.accounts.id.prompt();
+  }
+
+  /**
+   * Handle Google credential response
+   */
+  private handleGoogleCredential(response: any) {
+    this.ngZone.run(() => {
+      const credential = response.credential;
+      if (!credential) {
+        this.toastService.error('Google Sign-In failed. Please try again.');
+        return;
+      }
+
+      // Decode the JWT token to get user info
+      const payload = JSON.parse(atob(credential.split('.')[1]));
+      const email = payload.email;
+      const name = payload.name || email.split('@')[0];
+      const avatar = payload.picture || '';
+
+      // Set the user in auth service
+      this.authService.setCurrentUser({
+        id: 'google_' + payload.sub,
+        email: email,
+        name: name,
+        avatar: avatar
+      });
+
+      localStorage.setItem('authToken', credential);
+      this.toastService.success(`✓ Welcome, ${name}! Signed in with Google.`);
+      this.router.navigate(['/dashboard']);
+    });
   }
 }

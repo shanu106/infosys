@@ -1132,6 +1132,12 @@ body {
   margin-bottom: 16px;
 }
 
+.progress-header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
 .progress-title {
   margin: 0;
   font-size: 1.15rem;
@@ -1143,6 +1149,17 @@ body {
   font-size: 0.9rem;
   color: #6b7280;
   font-weight: 500;
+}
+
+.progress-complete-pct {
+  font-weight: 800;
+  color: #7c3aed;
+  background: linear-gradient(135deg, #7c3aed, #9333ea);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-size: 0.95rem;
+  letter-spacing: 0.3px;
 }
 
 /* Overall Progress Bar */
@@ -1264,6 +1281,13 @@ html.dark-theme .progress-title {
 
 html.dark-theme .progress-summary {
   color: #9ca3af;
+}
+
+html.dark-theme .progress-complete-pct {
+  background: linear-gradient(135deg, #a78bfa, #c084fc);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 html.dark-theme .progress-bar-track {
@@ -2376,12 +2400,12 @@ html.dark-theme .stat-card-percent {
 
 /* Dark Theme Styles */
 html.dark-theme {
-  background-color: #1a1a1a;
+  background-color: #000000;
   color: #e0e0e0;
 }
 
 html.dark-theme body {
-  background-color: #1a1a1a;
+  background-color: #000000;
   color: #e0e0e0;
 }
 
@@ -3561,5 +3585,465 @@ html.dark-theme .edit-btn:hover {
 
   .user-email {
     font-size: 12px;
+  }
+}
+
+/* ============================
+   View Stats Button
+   ============================ */
+.btn-view-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #7c3aed, #9333ea);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.2s;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.25);
+  white-space: nowrap;
+}
+
+.btn-view-stats:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+  background: linear-gradient(135deg, #6d28d9, #7c3aed);
+}
+
+.btn-view-stats:active {
+  transform: translateY(0);
+}
+
+/* ============================
+   Stats Graph Modal Overlay
+   ============================ */
+.stats-graph-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: statsFadeIn 0.25s ease;
+}
+
+@keyframes statsFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.stats-graph-modal {
+  background: #fff;
+  border-radius: 20px;
+  width: 92%;
+  max-width: 900px;
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+  animation: statsSlideUp 0.3s ease;
+}
+
+@keyframes statsSlideUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.stats-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 28px 14px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.stats-modal-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.stats-modal-close {
+  background: none;
+  border: none;
+  font-size: 1.6rem;
+  color: #9ca3af;
+  cursor: pointer;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+
+.stats-modal-close:hover {
+  background: #f3f4f6;
+  color: #1f2937;
+}
+
+.stats-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 28px;
+}
+
+.stats-row {
+  display: flex;
+  gap: 32px;
+}
+
+/* Donut Chart Section */
+.stats-donut-section {
+  flex: 1;
+  min-width: 0;
+}
+
+.stats-section-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #374151;
+  margin: 0 0 18px;
+}
+
+.donut-chart-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.donut-chart-svg {
+  width: 180px;
+  height: 180px;
+}
+
+.donut-segment {
+  transition: stroke-dasharray 0.6s ease, stroke-dashoffset 0.6s ease;
+}
+
+.donut-center-count {
+  font-size: 2.2rem;
+  font-weight: 800;
+  fill: #1f2937;
+}
+
+.donut-center-label {
+  font-size: 0.85rem;
+  fill: #6b7280;
+  font-weight: 500;
+}
+
+.donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.donut-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+}
+
+.donut-legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.donut-legend-label {
+  color: #374151;
+  font-weight: 500;
+  flex: 1;
+}
+
+.donut-legend-count {
+  font-weight: 700;
+  color: #1f2937;
+  min-width: 20px;
+  text-align: right;
+}
+
+.donut-legend-percent {
+  font-weight: 600;
+  color: #7c3aed;
+  background: rgba(124, 58, 237, 0.08);
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  min-width: 42px;
+  text-align: center;
+}
+
+/* Bar Charts Section */
+.stats-bars-section {
+  flex: 1.2;
+  min-width: 0;
+}
+
+.stats-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stats-bar-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stats-bar-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stats-bar-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.stats-bar-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.stats-bar-track {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  background: #f3f4f6;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+}
+
+.stats-bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  transition: width 0.5s ease;
+  position: relative;
+}
+
+.stats-bar-value {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.15);
+}
+
+.stats-bar-percent {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #6b7280;
+  padding-right: 10px;
+  white-space: nowrap;
+  position: absolute;
+  right: 0;
+}
+
+/* Priority percent badge colors */
+.priority-high {
+  background: rgba(239, 68, 68, 0.1) !important;
+  color: #ef4444 !important;
+}
+
+.priority-medium {
+  background: rgba(245, 158, 11, 0.1) !important;
+  color: #f59e0b !important;
+}
+
+.priority-low {
+  background: rgba(16, 185, 129, 0.1) !important;
+  color: #10b981 !important;
+}
+
+/* ============================
+   Vertical Bar Graph
+   ============================ */
+.vertical-bar-graph {
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+}
+
+.vbar-chart-area {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+  padding: 16px 8px 0;
+  border-bottom: 2px solid #e5e7eb;
+  height: 340px;
+}
+
+.vbar-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  max-width: 80px;
+}
+
+.vbar-count {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #374151;
+}
+
+.vbar-bar {
+  width: 100%;
+  min-height: 6px;
+  border-radius: 8px 8px 0 0;
+  transition: height 0.5s ease;
+}
+
+.vbar-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-align: center;
+  margin-top: 8px;
+  word-break: break-word;
+  line-height: 1.2;
+}
+
+/* ============================
+   Stats Modal - Dark Theme
+   ============================ */
+html.dark-theme .stats-graph-modal {
+  background: #1e1b2e;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+html.dark-theme .stats-modal-header {
+  border-bottom-color: rgba(139, 92, 246, 0.15);
+}
+
+html.dark-theme .stats-modal-title {
+  color: #e5e7eb;
+}
+
+html.dark-theme .stats-modal-close {
+  color: #6b7280;
+}
+
+html.dark-theme .stats-modal-close:hover {
+  background: rgba(139, 92, 246, 0.1);
+  color: #e5e7eb;
+}
+
+html.dark-theme .stats-section-title {
+  color: #d1d5db;
+}
+
+html.dark-theme .donut-center-count {
+  fill: #e5e7eb;
+}
+
+html.dark-theme .donut-center-label {
+  fill: #9ca3af;
+}
+
+html.dark-theme .donut-legend-label {
+  color: #d1d5db;
+}
+
+html.dark-theme .donut-legend-count {
+  color: #e5e7eb;
+}
+
+html.dark-theme .donut-legend-percent {
+  background: rgba(139, 92, 246, 0.15);
+  color: #a78bfa;
+}
+
+html.dark-theme .stats-bar-name {
+  color: #d1d5db;
+}
+
+html.dark-theme .stats-bar-track {
+  background: #2d2640;
+}
+
+html.dark-theme .stats-bar-percent {
+  color: #9ca3af;
+}
+
+html.dark-theme .vbar-count {
+  color: #e5e7eb;
+}
+
+html.dark-theme .vbar-label {
+  color: #9ca3af;
+}
+
+html.dark-theme .vbar-chart-area {
+  border-bottom-color: #374151;
+}
+
+html.dark-theme .priority-high {
+  background: rgba(239, 68, 68, 0.15) !important;
+}
+
+html.dark-theme .priority-medium {
+  background: rgba(245, 158, 11, 0.15) !important;
+}
+
+html.dark-theme .priority-low {
+  background: rgba(16, 185, 129, 0.15) !important;
+}
+
+/* ============================
+   Stats Modal - Responsive
+   ============================ */
+@media (max-width: 700px) {
+  .stats-modal-body {
+    flex-direction: column;
+    gap: 24px;
+    padding: 20px;
+  }
+
+  .stats-row {
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .stats-graph-modal {
+    width: 96%;
+    max-height: 92vh;
+  }
+
+  .donut-chart-svg {
+    width: 150px;
+    height: 150px;
+  }
+
+  .progress-header-right {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
   }
 }

@@ -246,14 +246,18 @@ app.post('/api/tasks', (req, res) => {
 
 app.put('/api/tasks/:id', (req, res) => {
   const { id } = req.params;
-  const taskIndex = tasks.findIndex(t => t.id === id);
+  let taskIndex = tasks.findIndex(t => t.id === id);
   
   if (taskIndex === -1) {
-    return res.status(404).json({
-      statusCode: 404,
-      message: 'Task not found',
-      success: false,
-      data: null,
+    // Task not found in memory — upsert it so localStorage-based tasks still work
+    const newTask = { ...req.body, id };
+    tasks.push(newTask);
+    console.log(`[UPSERT TASK] ${id} (created)`);
+    return res.status(200).json({
+      statusCode: 200,
+      message: 'Task updated successfully',
+      success: true,
+      data: newTask,
       timestamp: new Date().toISOString()
     });
   }
