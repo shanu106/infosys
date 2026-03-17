@@ -24,7 +24,7 @@
         </svg>
         <input
           type="text"
-          placeholder="Add Your Task Here......"
+          placeholder="Search Your Task Here......"
           [(ngModel)]="searchText"
           (input)="filterTasks()"
           (keydown.enter)="addTaskFromSearch()"
@@ -181,28 +181,57 @@
        (touchstart)="onTouchStart($event)" 
        (touchmove)="onTouchMove($event)" 
        (touchend)="onTouchEnd()">
-    <div class="board">
+    <div class="board"
+         cdkDropList
+         [cdkDropListData]="columns"
+         cdkDropListOrientation="horizontal"
+         (cdkDropListDropped)="onColumnDrop($event)">
       <!-- Dynamic Columns with *ngFor -->
       <div *ngFor="let column of columns; let i = index"
-         class="column"
-         [id]="column.id"
-         cdkDropList
-         [cdkDropListData]="column.tasks"
-         [cdkDropListConnectedTo]="getDropListIds()"
-         (cdkDropListDropped)="onDrop($event)">
+           class="column-shell"
+           cdkDrag
+           [cdkDragData]="column"
+           [cdkDragDisabled]="isDraggingTask">
+
+      <div class="column"
+           [id]="column.id"
+           cdkDropList
+           [cdkDropListData]="column.tasks"
+           [cdkDropListConnectedTo]="getDropListIds()"
+           (cdkDropListDropped)="onDrop($event)">
 
       <!-- Column Header with Title and Delete Button -->
       <div class="column-header">
-        <h3 class="column-title">{{ column.title }}</h3>
-        <span class="column-count">{{ column.tasks.length }}</span>
-        <span class="column-percent-badge" [style.background-color]="getColumnColor(i)">{{ getColumnPercentage(column.id) }}%</span>
-        <button
-          *ngIf="columns.length > 1"
-          class="delete-column-btn"
-          (click)="deleteColumn(column.id)"
-          title="Delete column">
-          ✕
-        </button>
+        <div class="column-heading">
+          <button
+            type="button"
+            class="column-drag-handle"
+            cdkDragHandle
+            [attr.aria-label]="'Drag column ' + column.title"
+            title="Drag column">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="5" cy="4" r="1.25" fill="currentColor" />
+              <circle cx="11" cy="4" r="1.25" fill="currentColor" />
+              <circle cx="5" cy="8" r="1.25" fill="currentColor" />
+              <circle cx="11" cy="8" r="1.25" fill="currentColor" />
+              <circle cx="5" cy="12" r="1.25" fill="currentColor" />
+              <circle cx="11" cy="12" r="1.25" fill="currentColor" />
+            </svg>
+          </button>
+          <h3 class="column-title">{{ column.title }}</h3>
+        </div>
+
+        <div class="column-meta">
+          <span class="column-count">{{ column.tasks.length }}</span>
+          <span class="column-percent-badge" [style.background-color]="getColumnColor(i)">{{ getColumnPercentage(column.id) }}%</span>
+          <button
+            *ngIf="columns.length > 1"
+            class="delete-column-btn"
+            (click)="deleteColumn(column.id)"
+            title="Delete column">
+            ✕
+          </button>
+        </div>
       </div>
 
       <!-- Task Cards -->
@@ -228,6 +257,20 @@
           <small class="datetime-right" *ngIf="task.dueDate">{{ getDaysAgo(task) }}</small>
         </div>
 
+        <div class="task-attachments" *ngIf="task.attachments?.length">
+          <h5 class="attachments-title">Attachments ({{ task.attachments?.length }})</h5>
+          <div class="attachment-item" *ngFor="let attachment of task.attachments">
+            <div class="attachment-meta">
+              <span class="attachment-type" [class.image-type]="isImageAttachment(attachment)">
+                {{ isImageAttachment(attachment) ? 'Image' : 'File' }}
+              </span>
+              <span class="attachment-name">{{ attachment.name }}</span>
+              <span class="attachment-size">{{ formatFileSize(attachment.size) }}</span>
+            </div>
+            <button class="view-attachment-btn" (click)="viewAttachment(attachment)" type="button">View</button>
+          </div>
+        </div>
+
         <div class="task-actions">
           <button (click)="editTask(task)" class="edit-btn" title="Edit task">Edit</button>
           <button (click)="deleteTask(task)" class="cross-btn" title="Delete task">✕</button>
@@ -237,6 +280,7 @@
       <!-- Empty State Message -->
       <div *ngIf="column.tasks.length === 0" class="empty-column">
         <p>No tasks</p>
+      </div>
       </div>
       </div>
     </div>
@@ -327,6 +371,34 @@
       <div class="form-group">
         <label for="dueTime">Due Time:</label>
         <input id="dueTime" type="time" [(ngModel)]="taskForm.dueTime" [disabled]="isSubmittingTask" />
+      </div>
+    </div>
+
+    <div class="form-group attachment-upload-group">
+      <label for="taskAttachments">Attachments:</label>
+      <input
+        id="taskAttachments"
+        type="file"
+        multiple
+        (change)="onAttachmentsSelected($event)"
+        [disabled]="isSubmittingTask"
+      />
+      <small class="attachment-hint">You can upload images or files (max 5 files, 3MB each).</small>
+
+      <div class="attachment-list" *ngIf="taskForm.attachments?.length">
+        <div class="attachment-item" *ngFor="let attachment of taskForm.attachments; let idx = index">
+          <div class="attachment-meta">
+            <span class="attachment-type" [class.image-type]="isImageAttachment(attachment)">
+              {{ isImageAttachment(attachment) ? 'Image' : 'File' }}
+            </span>
+            <span class="attachment-name">{{ attachment.name }}</span>
+            <span class="attachment-size">{{ formatFileSize(attachment.size) }}</span>
+          </div>
+          <div class="attachment-actions">
+            <button type="button" class="view-attachment-btn" (click)="viewAttachment(attachment)">View</button>
+            <button type="button" class="remove-attachment-btn" (click)="removeAttachment(idx)" [disabled]="isSubmittingTask">Remove</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -468,6 +540,31 @@
 
 <!-- Confirmation Popup -->
 <app-confirmation-popup></app-confirmation-popup>
+
+<!-- Attachment Viewer Modal -->
+<div class="attachment-viewer-overlay" *ngIf="activeAttachment" (click)="closeAttachmentViewer()">
+  <div class="attachment-viewer-modal" (click)="$event.stopPropagation()">
+    <div class="attachment-viewer-header">
+      <span class="attachment-viewer-name">{{ activeAttachment.name }}</span>
+      <span class="attachment-viewer-size">{{ formatFileSize(activeAttachment.size) }}</span>
+      <button class="attachment-viewer-close" (click)="closeAttachmentViewer()">&times;</button>
+    </div>
+    <div class="attachment-viewer-body">
+      <!-- Image preview -->
+      <img *ngIf="isImageAttachment(activeAttachment)"
+           [src]="activeAttachment.dataUrl"
+           [alt]="activeAttachment.name"
+           class="attachment-viewer-img" />
+      <!-- Non-image file -->
+      <div *ngIf="!isImageAttachment(activeAttachment)" class="attachment-viewer-file">
+        <div class="attachment-viewer-file-icon">📄</div>
+        <p class="attachment-viewer-file-name">{{ activeAttachment.name }}</p>
+        <p class="attachment-viewer-file-meta">{{ formatFileSize(activeAttachment.size) }}</p>
+        <a [href]="activeAttachment.dataUrl" [download]="activeAttachment.name" class="attachment-download-btn">⬇ Download File</a>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Footer with User Info -->
 <footer class="app-footer">

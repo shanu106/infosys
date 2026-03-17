@@ -38,30 +38,22 @@ export class AuthApiService {
    * Login with email and password
    */
   login(email: string, password: string): Observable<AuthResponse> {
-<<<<<<< HEAD
     return from(
       axios.post<AuthResponse>(`${this.apiUrl}/login`, { email, credential: btoa(password) })
         .then(res => res.data)
         .catch(handleAxiosError)
     );
-=======
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { email, credential: btoa(password) });
->>>>>>> 2f41808cdd45e0c74f1379ee14562c2768882802
   }
 
   /**
    * Signup with email and password
    */
   signup(email: string, password: string): Observable<AuthResponse> {
-<<<<<<< HEAD
     return from(
       axios.post<AuthResponse>(`${this.apiUrl}/signup`, { email, credential: btoa(password) })
         .then(res => res.data)
         .catch(handleAxiosError)
     );
-=======
-    return this.http.post<AuthResponse>(`${this.apiUrl}/signup`, { email, credential: btoa(password) });
->>>>>>> 2f41808cdd45e0c74f1379ee14562c2768882802
   }
 
   /**

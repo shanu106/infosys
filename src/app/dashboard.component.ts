@@ -22,6 +22,15 @@ export interface Task {
   priority: 'low' | 'medium' | 'high';
   dueDate?: string;
   dueTime?: string;
+  attachments?: TaskAttachment[];
+}
+
+export interface TaskAttachment {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  dataUrl: string;
 }
 
 export interface Column {
@@ -92,6 +101,9 @@ export class DashboardComponent implements OnInit {
 
   // Stats graph modal
   showStatsGraph = false;
+
+  // Attachment viewer
+  activeAttachment: TaskAttachment | null = null;
 
   // Scroll behavior properties
   isScrolling = false;
@@ -176,7 +188,12 @@ export class DashboardComponent implements OnInit {
 
     if (savedColumns) {
       this.columns = JSON.parse(savedColumns);
-      this.allTasks = savedTasks ? JSON.parse(savedTasks) : [];
+      this.allTasks = savedTasks
+        ? JSON.parse(savedTasks).map((task: Task) => ({
+            ...task,
+            attachments: Array.isArray(task.attachments) ? task.attachments : []
+          }))
+        : [];
       // Sync tasks array with column tasks
       this.syncTasksWithColumns();
     } else {
@@ -407,7 +424,8 @@ export class DashboardComponent implements OnInit {
       columnId: defaultColumn,
       priority: 'medium',
       dueDate: '',
-      dueTime: ''
+      dueTime: '',
+      attachments: []
     };
     this.showTaskModal = true;
   }
@@ -417,7 +435,10 @@ export class DashboardComponent implements OnInit {
    */
   editTask(task: Task) {
     this.isEditMode = true;
-    this.taskForm = { ...task };
+    this.taskForm = {
+      ...task,
+      attachments: [...(task.attachments || [])]
+    };
     this.showTaskModal = true;
   }
 
@@ -529,12 +550,115 @@ export class DashboardComponent implements OnInit {
       columnId: '',
       priority: 'medium',
       dueDate: '',
-      dueTime: ''
+      dueTime: '',
+      attachments: []
     };
+  }
+
+  async onAttachmentsSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const files = input.files;
+
+    if (!files || files.length === 0) {
+      return;
+    }
+
+    const maxAttachmentCount = 5;
+    const maxSingleFileBytes = 3 * 1024 * 1024;
+    const existingAttachments = this.taskForm.attachments || [];
+
+    if (existingAttachments.length >= maxAttachmentCount) {
+      this.toastService.error(`Maximum ${maxAttachmentCount} attachments allowed`);
+      input.value = '';
+      return;
+    }
+
+    const selectedFiles = Array.from(files).slice(0, maxAttachmentCount - existingAttachments.length);
+    const validFiles = selectedFiles.filter(file => {
+      if (file.size > maxSingleFileBytes) {
+        this.toastService.error(`File too large: ${file.name} (max 3MB)`);
+        return false;
+      }
+      return true;
+    });
+
+    if (validFiles.length === 0) {
+      input.value = '';
+      return;
+    }
+
+    const newAttachments = await Promise.all(validFiles.map(file => this.fileToAttachment(file)));
+    this.taskForm.attachments = [...existingAttachments, ...newAttachments];
+    input.value = '';
+  }
+
+  removeAttachment(index: number) {
+    if (!this.taskForm.attachments) {
+      return;
+    }
+
+    this.taskForm.attachments.splice(index, 1);
+  }
+
+  viewAttachment(attachment: TaskAttachment) {
+    this.activeAttachment = attachment;
+  }
+
+  closeAttachmentViewer() {
+    this.activeAttachment = null;
+  }
+
+  isImageAttachment(attachment: TaskAttachment): boolean {
+    return attachment.type.startsWith('image/');
+  }
+
+  formatFileSize(sizeInBytes: number): string {
+    if (sizeInBytes < 1024) {
+      return `${sizeInBytes} B`;
+    }
+
+    if (sizeInBytes < 1024 * 1024) {
+      return `${(sizeInBytes / 1024).toFixed(1)} KB`;
+    }
+
+    return `${(sizeInBytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  private fileToAttachment(file: File): Promise<TaskAttachment> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        resolve({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          name: file.name,
+          type: file.type || 'application/octet-stream',
+          size: file.size,
+          dataUrl: reader.result as string
+        });
+      };
+
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
   }
 
   /**
    * Handle drag and drop between columns
+   */
+  onColumnDrop(event: CdkDragDrop<Column[]>) {
+    if (event.previousIndex === event.currentIndex) {
+      return;
+    }
+
+    moveItemInArray(this.columns, event.previousIndex, event.currentIndex);
+    this.saveColumnsAndTasks();
+
+    this.toastService.showToast('Column order updated', 'success', 2000);
+  }
+
+  /**
+   * Handle drag and drop between tasks
    */
   onDrop(event: CdkDragDrop<Task[]>) {
     this.stopAutoScroll();
@@ -800,15 +924,19 @@ export class DashboardComponent implements OnInit {
     this.confirmationService.show(
       `Are you sure you want to delete "${task.title}"?`,
       () => {
+        const removeTaskFromLocalState = () => {
+          const index = this.allTasks.findIndex(t => t.id === task.id);
+          if (index !== -1) {
+            this.allTasks.splice(index, 1);
+            this.saveColumnsAndTasks();
+            this.filterTasks();
+          }
+        };
+
         // Confirmed - call API to delete task
         this.taskService.deleteTask(task.id.toString()).subscribe(
           (response) => {
-            const index = this.allTasks.findIndex(t => t.id === task.id);
-            if (index !== -1) {
-              this.allTasks.splice(index, 1);
-              this.saveColumnsAndTasks();
-              this.filterTasks();
-            }
+            removeTaskFromLocalState();
             
             // Show success toast with status code
             this.toastService.showToast(
@@ -818,6 +946,17 @@ export class DashboardComponent implements OnInit {
             );
           },
           (error) => {
+            // Tasks may exist only in localStorage; if server returns 404, still delete locally.
+            if (error?.status === 404 || error?.error?.statusCode === 404) {
+              removeTaskFromLocalState();
+              this.toastService.showToast(
+                'Task removed locally',
+                'success',
+                3000
+              );
+              return;
+            }
+
             this.toastService.error('Failed to delete task');
             console.error('Task deletion error:', error);
           }
