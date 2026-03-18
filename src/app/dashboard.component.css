@@ -1,3 +1,99 @@
+/* Force dark scrollbar for Angular dark theme class */
+html.dark-theme .task-list-scroll::-webkit-scrollbar {
+  background: #18181b;
+}
+html.dark-theme .task-list-scroll::-webkit-scrollbar-thumb {
+  background: #23272f;
+  border: 2px solid #18181b;
+}
+html.dark-theme .task-list-scroll::-webkit-scrollbar-thumb:hover {
+  background: #374151;
+}
+html.dark-theme .task-list-scroll {
+  scrollbar-color: #23272f #18181b;
+}
+.task-list-scroll::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 8px;
+  border: 2px solid #e5e7eb;
+}
+.task-list-scroll::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+.task-list-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f3f3f3;
+}
+
+@media (prefers-color-scheme: dark) {
+  .task-list-scroll::-webkit-scrollbar {
+    background: #18181b;
+  }
+  .task-list-scroll::-webkit-scrollbar-thumb {
+    background: #23272f;
+    border: 2px solid #18181b;
+  }
+  .task-list-scroll::-webkit-scrollbar-thumb:hover {
+    background: #374151;
+  }
+  .task-list-scroll {
+    scrollbar-color: #23272f #18181b;
+  }
+}
+/* Custom white scrollbar for task list scroll area */
+.task-list-scroll::-webkit-scrollbar {
+  width: 10px;
+  background: #f3f3f3;
+}
+.task-list-scroll::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 8px;
+  border: 2px solid #e5e7eb;
+}
+.task-list-scroll::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+.task-list-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f3f3f3;
+}
+/* iPad/Tablet: Force fixed column height and scrolling task list */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .column {
+    flex: 0 0 380px !important;
+    width: 380px !important;
+    height: 600px !important;
+    max-height: 600px !important;
+    min-height: unset !important;
+    overflow: hidden !important;
+    display: flex;
+    flex-direction: column;
+  }
+  .task-list-scroll {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 480px !important;
+    overflow-y: auto !important;
+    padding-right: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+/* iPad/Tablet: Profile button at far right */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .header-content {
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .header-right {
+    margin-left: auto !important;
+    margin-right: 0;
+    padding-right: 16px;
+  }
+}
 /* Task List Scrollable Area in Column */
 .task-list-scroll {
   flex: 1 1 auto;
