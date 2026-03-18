@@ -1,3 +1,26 @@
+/* Task List Scrollable Area in Column */
+.task-list-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  height: 100%;
+  overflow-y: auto;
+  padding-right: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.column {
+  /* ...existing styles... */
+  min-height: 500px;
+  height: 600px;
+  max-height: 80vh;
+}
+
+.task-card {
+  flex: 0 0 auto;
+}
 /* Global Responsive Styles */
 :host {
   display: block;
@@ -216,7 +239,8 @@ body {
   backdrop-filter: blur(10px);
   border-bottom: 1px solid rgba(124, 58, 237, 0.1);
   padding: 16px 0;
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 1000;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   width: 100%;
@@ -3004,17 +3028,22 @@ html.dark-theme .cdk-drop-list.cdk-drop-list-dragging {
 .task-stats-footer {
   width: 100%;
   box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
   border-top: 1px solid rgba(229, 17, 201, 0.1);
-  padding: 24px 32px;
+  padding: 16px 24px;
   margin: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 40px;
+  gap: 32px;
   flex-wrap: wrap;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
 }
 
 .stat-item {

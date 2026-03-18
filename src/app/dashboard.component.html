@@ -13,7 +13,8 @@
     <!-- LEFT: Logo + Title -->
     <div class="header-left">
       <span class="logo">TT</span>
-      <span  class="title-text">Task-Track</span>
+      <span  class="title-text">Task-Track
+      </span>
     </div>
 
     <!-- CENTER: Search Bar -->
@@ -234,52 +235,48 @@
         </div>
       </div>
 
-      <!-- Task Cards -->
-      <div *ngFor="let task of column.tasks"
-           class="task-card"
-           cdkDrag
-           (cdkDragStarted)="onDragStart()"
-           (cdkDragEnded)="onDragEnd()"
-           [cdkDragData]="task">
-
-        <div class="task-header">
-          <h4>{{ task.title }}</h4>
-          <span class="priority-badge" [class]="'priority-' + task.priority">{{ task.priority }}</span>
-        </div>
-
-        <p class="task-description">{{ task.description }}</p>
-
-        <div class="task-datetime" *ngIf="task.dueDate || task.dueTime">
-          <div class="datetime-left">
-            <small *ngIf="task.dueDate">📅 {{ task.dueDate }}</small>
-            <small *ngIf="task.dueTime">🕐 {{ task.dueTime }}</small>
+      <!-- Task List with Scroll -->
+      <div class="task-list-scroll">
+        <div *ngFor="let task of column.tasks"
+             class="task-card"
+             cdkDrag
+             (cdkDragStarted)="onDragStart()"
+             (cdkDragEnded)="onDragEnd()"
+             [cdkDragData]="task">
+          <div class="task-header">
+            <h4>{{ task.title }}</h4>
+            <span class="priority-badge" [class]="'priority-' + task.priority">{{ task.priority }}</span>
           </div>
-          <small class="datetime-right" *ngIf="task.dueDate">{{ getDaysAgo(task) }}</small>
-        </div>
-
-        <div class="task-attachments" *ngIf="task.attachments?.length">
-          <h5 class="attachments-title">Attachments ({{ task.attachments?.length }})</h5>
-          <div class="attachment-item" *ngFor="let attachment of task.attachments">
-            <div class="attachment-meta">
-              <span class="attachment-type" [class.image-type]="isImageAttachment(attachment)">
-                {{ isImageAttachment(attachment) ? 'Image' : 'File' }}
-              </span>
-              <span class="attachment-name">{{ attachment.name }}</span>
-              <span class="attachment-size">{{ formatFileSize(attachment.size) }}</span>
+          <p class="task-description">{{ task.description }}</p>
+          <div class="task-datetime" *ngIf="task.dueDate || task.dueTime">
+            <div class="datetime-left">
+              <small *ngIf="task.dueDate">📅 {{ task.dueDate }}</small>
+              <small *ngIf="task.dueTime">🕐 {{ task.dueTime }}</small>
             </div>
-            <button class="view-attachment-btn" (click)="viewAttachment(attachment)" type="button">View</button>
+            <small class="datetime-right" *ngIf="task.dueDate">{{ getDaysAgo(task) }}</small>
+          </div>
+          <div class="task-attachments" *ngIf="task.attachments?.length">
+            <h5 class="attachments-title">Attachments ({{ task.attachments?.length }})</h5>
+            <div class="attachment-item" *ngFor="let attachment of task.attachments">
+              <div class="attachment-meta">
+                <span class="attachment-type" [class.image-type]="isImageAttachment(attachment)">
+                  {{ isImageAttachment(attachment) ? 'Image' : 'File' }}
+                </span>
+                <span class="attachment-name">{{ attachment.name }}</span>
+                <span class="attachment-size">{{ formatFileSize(attachment.size) }}</span>
+              </div>
+              <button class="view-attachment-btn" (click)="viewAttachment(attachment)" type="button">View</button>
+            </div>
+          </div>
+          <div class="task-actions">
+            <button (click)="editTask(task)" class="edit-btn" title="Edit task">Edit</button>
+            <button (click)="deleteTask(task)" class="cross-btn" title="Delete task">✕</button>
           </div>
         </div>
-
-        <div class="task-actions">
-          <button (click)="editTask(task)" class="edit-btn" title="Edit task">Edit</button>
-          <button (click)="deleteTask(task)" class="cross-btn" title="Delete task">✕</button>
+        <!-- Empty State Message -->
+        <div *ngIf="column.tasks.length === 0" class="empty-column">
+          <p>No tasks</p>
         </div>
-      </div>
-
-      <!-- Empty State Message -->
-      <div *ngIf="column.tasks.length === 0" class="empty-column">
-        <p>No tasks</p>
       </div>
       </div>
       </div>
@@ -566,11 +563,3 @@
   </div>
 </div>
 
-<!-- Footer with User Info -->
-<footer class="app-footer">
-  <!-- Right Side -->
-  <div class="footer-right">
-    <span class="footer-user-text" *ngIf="currentUser && !isGuestMode">{{ currentUser.email }}</span>
-    <span class="footer-user-text" *ngIf="isGuestMode">👤 Guest Mode</span>
-  </div>
-</footer>
